@@ -1,4 +1,11 @@
-import { ImageryLayer, Terrain, Viewer } from 'cesium'
+import {
+  CameraEventType,
+  Math as CesiumMath,
+  ImageryLayer,
+  KeyboardEventModifier,
+  Terrain,
+  Viewer,
+} from 'cesium'
 
 /** Closest the camera may get to the ground: city-scale, never street-level. */
 const MIN_ZOOM_METERS = 1_500
@@ -47,8 +54,39 @@ export function createViewer(container: HTMLElement): Viewer {
   const controls = scene.screenSpaceCameraController
   controls.enableTilt = false
   controls.enableLook = false
+  controls.tiltEventTypes = []
+  controls.lookEventTypes = []
+  // Browsers report a trackpad pinch as a Ctrl + wheel event, which Cesium ignores by default.
+  controls.zoomEventTypes = [
+    CameraEventType.WHEEL,
+    CameraEventType.PINCH,
+    CameraEventType.RIGHT_DRAG,
+    { eventType: CameraEventType.WHEEL, modifier: KeyboardEventModifier.CTRL },
+  ]
   controls.minimumZoomDistance = MIN_ZOOM_METERS
   controls.maximumZoomDistance = MAX_ZOOM_METERS
+  lockCameraStraightDown(viewer)
 
   return viewer
+}
+
+const STRAIGHT_DOWN = -CesiumMath.PI_OVER_TWO
+/** Allowed drift from straight down before correcting (about 0.06°). */
+const PITCH_TOLERANCE = 1e-3
+
+/**
+ * Backstop for the no-tilt rule. Some inputs (trackpad and touch gestures, zooming near the
+ * surface) can still change the camera's pitch even with tilt disabled, so before every frame
+ * we put the camera back to looking straight down, keeping its position and heading.
+ */
+function lockCameraStraightDown(viewer: Viewer) {
+  const { scene } = viewer
+  scene.preRender.addEventListener(() => {
+    const { camera } = scene
+    if (Math.abs(camera.pitch - STRAIGHT_DOWN) < PITCH_TOLERANCE && Math.abs(camera.roll) < PITCH_TOLERANCE) return
+    camera.setView({
+      destination: camera.positionWC.clone(),
+      orientation: { heading: camera.heading, pitch: STRAIGHT_DOWN, roll: 0 },
+    })
+  })
 }
