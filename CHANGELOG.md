@@ -7,7 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 ## [Unreleased]
 
 ### Fixed
-- Pinch-to-zoom on a trackpad now zooms the globe (before, only a mouse scroll wheel worked).
+- Pinch-to-zoom on a trackpad now zooms the globe at a natural speed (before, only a mouse scroll
+  wheel worked).
 - The view now always stays looking straight down at the Earth, whatever gesture is used.
 
 ## [0.1.0] - 2026-12-03

@@ -1,11 +1,4 @@
-import {
-  CameraEventType,
-  Math as CesiumMath,
-  ImageryLayer,
-  KeyboardEventModifier,
-  Terrain,
-  Viewer,
-} from 'cesium'
+import { Math as CesiumMath, ImageryLayer, Terrain, Viewer } from 'cesium'
 
 /** Closest the camera may get to the ground: city-scale, never street-level. */
 const MIN_ZOOM_METERS = 1_500
@@ -56,18 +49,44 @@ export function createViewer(container: HTMLElement): Viewer {
   controls.enableLook = false
   controls.tiltEventTypes = []
   controls.lookEventTypes = []
-  // Browsers report a trackpad pinch as a Ctrl + wheel event, which Cesium ignores by default.
-  controls.zoomEventTypes = [
-    CameraEventType.WHEEL,
-    CameraEventType.PINCH,
-    CameraEventType.RIGHT_DRAG,
-    { eventType: CameraEventType.WHEEL, modifier: KeyboardEventModifier.CTRL },
-  ]
   controls.minimumZoomDistance = MIN_ZOOM_METERS
   controls.maximumZoomDistance = MAX_ZOOM_METERS
   lockCameraStraightDown(viewer)
+  enableTrackpadPinchZoom(viewer)
 
   return viewer
+}
+
+/** How much faster a trackpad pinch zooms than its raw wheel distance would. */
+const PINCH_ZOOM_SPEED = 10
+
+/**
+ * Browsers report a trackpad pinch as Ctrl + wheel events with very small distances, which Cesium
+ * ignores (and the browser would otherwise treat as page zoom). Catch them before Cesium sees them
+ * and pass them on as ordinary, scaled-up wheel events so a pinch zooms the globe at a natural speed.
+ */
+function enableTrackpadPinchZoom(viewer: Viewer) {
+  const canvas = viewer.scene.canvas
+  const container = viewer.container as HTMLElement
+  container.addEventListener(
+    'wheel',
+    (event) => {
+      if (!event.ctrlKey) return
+      event.preventDefault()
+      event.stopPropagation()
+      canvas.dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          clientX: event.clientX,
+          clientY: event.clientY,
+          deltaMode: event.deltaMode,
+          deltaY: event.deltaY * PINCH_ZOOM_SPEED,
+        }),
+      )
+    },
+    { capture: true, passive: false },
+  )
 }
 
 const STRAIGHT_DOWN = -CesiumMath.PI_OVER_TWO
