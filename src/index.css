@@ -1,0 +1,23 @@
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: system-ui, sans-serif;
+}
+
+.globe {
+  width: 100%;
+  height: 100%;
+}
+
+.globe-message {
+  max-width: 32rem;
+  margin: 20vh auto 0;
+  padding: 0 1.5rem;
+  color: #e6e6e6;
+  line-height: 1.5;
+}
