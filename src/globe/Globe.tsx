@@ -1,6 +1,7 @@
-import { Ion, Viewer } from 'cesium'
+import { Ion } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { useEffect, useRef } from 'react'
+import { createViewer } from './createViewer'
 
 const ionToken = import.meta.env.VITE_CESIUM_ION_TOKEN
 
@@ -15,7 +16,7 @@ export function Globe() {
     if (!ionToken || !containerRef.current) return
 
     Ion.defaultAccessToken = ionToken
-    const viewer = new Viewer(containerRef.current)
+    const viewer = createViewer(containerRef.current)
 
     return () => viewer.destroy()
   }, [])
