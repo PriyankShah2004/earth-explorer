@@ -1,0 +1,22 @@
+# Changelog
+
+Notable changes to this project, written for people using the site rather than for developers.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/) (pre-1.0: a minor bump for each finished plan phase).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-03
+
+First working globe.
+
+### Added
+- A realistic 3D Earth with satellite imagery and world terrain from Cesium ion.
+- Spin the globe by dragging; zoom with the scroll wheel, from the whole Earth (40,000 km) down to
+  city scale (1.5 km).
+- The Earth is always fully lit: no night side.
+- A clear setup message when the Cesium ion token is missing.
+
+### Notes
+- Camera tilt and free-look are switched off on purpose.
+- The globe takes about a second to appear while terrain loads; a loading screen is planned.
