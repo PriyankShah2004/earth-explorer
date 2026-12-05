@@ -28,8 +28,9 @@ const jobs = [
     source: 'ne_10m_admin_1_states_provinces_lines',
     output: 'states.json',
     commands: [
-      // Skip statistical and grouping lines that are not real administrative borders.
-      `-filter "FEATURECLA === 'Admin-1 boundary'"`,
+      // Keep every real border. Many US state lines are classed as "statistical" boundaries
+      // (they double as census region lines), so only drop the short "indicator" markers.
+      `-filter "FEATURECLA !== 'Admin-1 boundary indicator'"`,
       '-filter-fields',
       '-simplify 15% keep-shapes',
     ],
@@ -50,7 +51,7 @@ for (const job of jobs) {
 
   const outPath = `${OUT_DIR}/${job.output}`
   await mapshaper.runCommands(
-    [`-i ${rawPath}`, ...job.commands, `-o ${outPath} format=topojson quantization=100000`].join(' '),
+    [`-i ${rawPath}`, ...job.commands, `-o ${outPath} format=topojson quantization=1000000`].join(' '),
   )
   console.log(`${outPath}: ${(statSync(outPath).size / 1024).toFixed(0)} KB`)
 }
