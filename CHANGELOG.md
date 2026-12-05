@@ -11,6 +11,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - State and province borders appear once you zoom in.
 
 ### Fixed
+- Borders no longer have missing sections. Some US state lines and stretches of country borders
+  (such as the Rio Grande part of the US–Mexico border) were cut off.
+- Borders line up more precisely with the satellite imagery when zoomed in close.
 - Pinch-to-zoom on a trackpad now zooms the globe at a natural speed (before, only a mouse scroll
   wheel worked).
 - The view now always stays looking straight down at the Earth, whatever gesture is used.

@@ -10,7 +10,10 @@ const STATE_STYLE = { color: Color.WHITE.withAlpha(0.45), width: 1 }
 
 /**
  * Draws country borders, and state/province borders once the camera is close enough.
- * Lines are clamped to the terrain so mountains never hide them.
+ *
+ * Lines are plain polylines at sea level, not clamped to terrain: Cesium's ground-clamped lines
+ * dropped whole sections (e.g. the Rio Grande stretch of the US–Mexico border). They still draw
+ * over mountains because the globe does not depth-test against terrain (Cesium's default).
  */
 export async function addBorders(viewer: Viewer) {
   const countries = await loadLines('data/countries.json', COUNTRY_STYLE)
@@ -49,7 +52,7 @@ function loadLines(url: string, style: { color: Color; width: number }) {
   return GeoJsonDataSource.load(url, {
     stroke: style.color,
     strokeWidth: style.width,
-    clampToGround: true,
+    clampToGround: false,
     credit: CREDIT,
   })
 }
