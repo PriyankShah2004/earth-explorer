@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Added
+- Country borders on the globe. Disputed borders and lines of control are shown dashed.
+- State and province borders appear once you zoom in.
+
 ### Fixed
 - Pinch-to-zoom on a trackpad now zooms the globe at a natural speed (before, only a mouse scroll
   wheel worked).
