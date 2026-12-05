@@ -30,3 +30,6 @@ dist-ssr
 
 # Cesium static assets, copied from node_modules by scripts/copy-cesium.mjs
 public/cesium
+
+# Raw downloads for data scripts (processed outputs in public/data are committed)
+data/raw
