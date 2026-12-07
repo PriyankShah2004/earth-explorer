@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Added
+- A loading screen while the Earth loads, instead of a blank black page.
+- A clear message with a "Try again" button if the Earth can't be loaded.
+
 ## [0.2.0] - 2026-12-07
 
 Country, state and province borders.

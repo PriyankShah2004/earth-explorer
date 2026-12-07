@@ -5,15 +5,22 @@ const MIN_ZOOM_METERS = 1_500
 /** Farthest the camera may go: the whole Earth comfortably in view. */
 const MAX_ZOOM_METERS = 40_000_000
 
+/** Whether the globe is still loading its first view, showing it, or failed to load. */
+export type GlobeStatus = 'loading' | 'ready' | 'error'
+
 /**
  * Creates the Cesium Viewer with this project's fixed globe rules
- * (no tilt, always lit, zoom limits).
+ * (no tilt, always lit, zoom limits). `onStatusChange` reports when the first
+ * view has finished loading, or that imagery or terrain could not be loaded.
  */
-export function createViewer(container: HTMLElement): Viewer {
+export function createViewer(container: HTMLElement, onStatusChange: (status: GlobeStatus) => void): Viewer {
+  // Realistic satellite imagery and world terrain, both from Cesium ion.
+  const baseLayer = ImageryLayer.fromWorldImagery({})
+  const terrain = Terrain.fromWorldTerrain()
+
   const viewer = new Viewer(container, {
-    // Realistic satellite imagery and world terrain, both from Cesium ion.
-    baseLayer: ImageryLayer.fromWorldImagery({}),
-    terrain: Terrain.fromWorldTerrain(),
+    baseLayer,
+    terrain,
 
     // A 3D globe only: no 2D/Columbus modes.
     scene3DOnly: true,
@@ -53,8 +60,45 @@ export function createViewer(container: HTMLElement): Viewer {
   controls.maximumZoomDistance = MAX_ZOOM_METERS
   lockCameraStraightDown(viewer)
   enableTrackpadPinchZoom(viewer)
+  reportLoadStatus(viewer, baseLayer, terrain, onStatusChange)
 
   return viewer
+}
+
+/**
+ * The globe counts as ready once terrain is available and the first screenful of tiles has
+ * loaded. A failure to reach Cesium ion (bad token, offline) is reported as an error instead.
+ */
+function reportLoadStatus(
+  viewer: Viewer,
+  baseLayer: ImageryLayer,
+  terrain: Terrain,
+  onStatusChange: (status: GlobeStatus) => void,
+) {
+  let status: GlobeStatus = 'loading'
+  const setStatus = (next: GlobeStatus) => {
+    if (status !== 'loading') return
+    status = next
+    onStatusChange(next)
+  }
+
+  const fail = (what: string) => (error: unknown) => {
+    console.error(`Could not load ${what}`, error)
+    setStatus('error')
+  }
+  baseLayer.errorEvent.addEventListener(fail('satellite imagery'))
+  terrain.errorEvent.addEventListener(fail('terrain'))
+
+  let terrainReady = false
+  terrain.readyEvent.addEventListener(() => {
+    terrainReady = true
+  })
+  const { globe } = viewer.scene
+  const removeListener = globe.tileLoadProgressEvent.addEventListener((tilesPending: number) => {
+    if (!terrainReady || tilesPending > 0 || !globe.tilesLoaded) return
+    removeListener()
+    setStatus('ready')
+  })
 }
 
 /** How much faster a trackpad pinch zooms than its raw wheel distance would. */

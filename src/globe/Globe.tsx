@@ -1,8 +1,9 @@
 import { Ion } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { addBorders } from '../layers/borders'
-import { createViewer } from './createViewer'
+import { StatusOverlay } from '../ui/StatusOverlay'
+import { createViewer, type GlobeStatus } from './createViewer'
 
 const ionToken = import.meta.env.VITE_CESIUM_ION_TOKEN
 
@@ -12,12 +13,23 @@ const ionToken = import.meta.env.VITE_CESIUM_ION_TOKEN
  */
 export function Globe() {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [status, setStatus] = useState<GlobeStatus>('loading')
 
   useEffect(() => {
     if (!ionToken || !containerRef.current) return
 
     Ion.defaultAccessToken = ionToken
-    const viewer = createViewer(containerRef.current)
+    let viewer: ReturnType<typeof createViewer>
+    try {
+      viewer = createViewer(containerRef.current, setStatus)
+    } catch (error) {
+      // Most likely WebGL is unavailable (old device, or disabled in the browser).
+      console.error('Could not start the globe', error)
+      // Reporting a failure of the external system (WebGL) is what this effect is for.
+      // oxlint-disable-next-line react/set-state-in-effect
+      setStatus('error')
+      return
+    }
     addBorders(viewer).catch((error) => console.error('Could not load borders', error))
 
     return () => viewer.destroy()
@@ -25,7 +37,12 @@ export function Globe() {
 
   if (!ionToken) return <MissingToken />
 
-  return <div ref={containerRef} className="globe" />
+  return (
+    <>
+      <div ref={containerRef} className="globe" />
+      <StatusOverlay status={status} />
+    </>
+  )
 }
 
 function MissingToken() {

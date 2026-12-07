@@ -21,3 +21,85 @@ body,
   color: #e6e6e6;
   line-height: 1.5;
 }
+
+/* Loading and error overlay */
+.status-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at center, #0b1526 0%, #000 70%);
+  color: #e6e6e6;
+  transition: opacity 0.8s ease;
+}
+
+.status-overlay.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.status-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  color: #b8c4d6;
+}
+
+.status-spinner {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid rgb(184 196 214 / 0.25);
+  border-top-color: #b8c4d6;
+  border-radius: 50%;
+  animation: status-spin 0.9s linear infinite;
+}
+
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-spinner {
+    animation-duration: 3s;
+  }
+  .status-overlay {
+    transition: none;
+  }
+}
+
+.status-card {
+  max-width: 26rem;
+  padding: 0 1.5rem;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.status-card h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.status-card p {
+  margin: 0 0 1.25rem;
+  color: #b8c4d6;
+}
+
+.status-card button {
+  padding: 0.55rem 1.2rem;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.status-card button:hover,
+.status-card button:focus-visible {
+  background: rgb(255 255 255 / 0.16);
+}
