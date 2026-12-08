@@ -15,6 +15,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 
+### Fixed
+- Zooming in to state level no longer pauses for a second or so while borders and names load.
+- All state and province names in view appear together, instead of the ones near the edge of the
+  screen (like West Virginia) showing up later.
+
 ## [0.2.0] - 2026-12-07
 
 Country, state and province borders.
