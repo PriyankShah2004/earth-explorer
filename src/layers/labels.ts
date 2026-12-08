@@ -32,6 +32,12 @@ const maxDistance = (place: Place) => {
   return place.kind === 'state' ? Math.min(distance, STATES_MAX_HEIGHT) : distance
 }
 
+/**
+ * No country names above this camera height (meters), so the fully zoomed-out globe stays
+ * clean. The home view is about 20,000 km up; names appear after zooming in about halfway.
+ */
+const COUNTRY_LABELS_MAX_HEIGHT = 10_000_000
+
 const STYLES = {
   country: { font: '600 15px system-ui, sans-serif', size: 15, color: Color.WHITE },
   state: { font: '13px system-ui, sans-serif', size: 13, color: Color.fromCssColorString('#e4e8ef') },
@@ -65,6 +71,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
 
   /**
    * Decides which labels to show, each time the camera moves:
+   * - no country names until the camera is below COUNTRY_LABELS_MAX_HEIGHT,
    * - only labels within their zoom range (smaller places need you to zoom in further),
    * - not on the far side of the Earth (depth testing is off so labels draw over terrain),
    * - and not overlapping a more important label: the selected place first, then countries
@@ -77,6 +84,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
     lastCameraPosition = Cartesian3.clone(cameraPosition, lastCameraPosition)
 
     const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, cameraPosition)
+    const countriesAllowed = viewer.camera.positionCartographic.height <= COUNTRY_LABELS_MAX_HEIGHT
     const { clientWidth, clientHeight } = scene.canvas
     const candidates: { label: Label; place: Place; x: number; y: number; width: number; height: number }[] = []
 
@@ -84,6 +92,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
       const label = labels.get(i)
       const place = label.id as Place
       label.show = false
+      if (place.kind === 'country' && !countriesAllowed) continue
       if (Cartesian3.distance(cameraPosition, label.position) > maxDistance(place)) continue
       if (!occluder.isPointVisible(label.position)) continue
       const screen = SceneTransforms.worldToWindowCoordinates(scene, label.position, scratchWindow)
