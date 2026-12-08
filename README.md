@@ -10,6 +10,7 @@ accurate country, state and province borders over real satellite imagery.
 - Spin by dragging; zoom with a scroll wheel, trackpad pinch or touch, from 40,000 km down to 1.5 km
 - Country borders everywhere, with disputed borders and lines of control drawn dashed
 - State and province borders that appear once you zoom in
+- Country, state and province names; click one to open a sidebar with its details
 - Always fully lit, always looking straight down: a clean, map-like view of a real globe
 - Loading screen, and a clear message if the imagery can't be reached
 

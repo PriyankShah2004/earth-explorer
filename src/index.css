@@ -103,3 +103,131 @@ body,
 .status-card button:focus-visible {
   background: rgb(255 255 255 / 0.16);
 }
+
+/* Place details sidebar */
+.sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  width: min(360px, 100vw);
+  box-sizing: border-box;
+  padding: 1.25rem 1.5rem 1.5rem;
+  overflow-y: auto;
+  background: rgb(14 20 31 / 0.88);
+  backdrop-filter: blur(12px);
+  border-left: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: -12px 0 32px rgb(0 0 0 / 0.35);
+  color: #e6e9ef;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+
+.sidebar.is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebar.is-open {
+    transition: none;
+  }
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2rem;
+}
+
+.sidebar-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9aa6b8;
+}
+
+.sidebar-close {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.06);
+  color: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sidebar-close:hover,
+.sidebar-close:focus-visible {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.sidebar-title {
+  margin: 0.5rem 0 0;
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-subtitle {
+  margin: 0.25rem 0 0;
+  color: #9aa6b8;
+}
+
+.sidebar-facts {
+  margin: 1.5rem 0;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.sidebar-fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.sidebar-fact dt {
+  color: #9aa6b8;
+}
+
+.sidebar-fact dd {
+  margin: 0;
+  text-align: right;
+}
+
+.sidebar-link {
+  color: #ffd75e;
+  text-decoration: none;
+}
+
+.sidebar-link:hover,
+.sidebar-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* On narrow screens the sidebar becomes a sheet along the bottom. */
+@media (max-width: 600px) {
+  .sidebar {
+    top: auto;
+    width: 100vw;
+    max-height: 55vh;
+    border-left: none;
+    border-top: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 16px 16px 0 0;
+    transform: translateY(100%);
+  }
+}

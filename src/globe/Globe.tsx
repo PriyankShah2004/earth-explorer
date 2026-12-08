@@ -2,18 +2,35 @@ import { Ion } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { useEffect, useRef, useState } from 'react'
 import { addBorders } from '../layers/borders'
+import { addPlaceLabels, type PlaceLabels } from '../layers/labels'
+import type { Place } from '../places/places'
 import { StatusOverlay } from '../ui/StatusOverlay'
 import { createViewer, type GlobeStatus } from './createViewer'
 
 const ionToken = import.meta.env.VITE_CESIUM_ION_TOKEN
 
+interface GlobeProps {
+  /** The place whose label is highlighted. */
+  selectedPlace: Place | null
+  /** Called when a label is clicked, or with `null` when empty globe is clicked. */
+  onSelectPlace: (place: Place | null) => void
+}
+
 /**
  * Thin React wrapper around the Cesium Viewer.
  * React owns the container element; everything inside it belongs to Cesium.
  */
-export function Globe() {
+export function Globe({ selectedPlace, onSelectPlace }: GlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const labelsRef = useRef<PlaceLabels>(null)
   const [status, setStatus] = useState<GlobeStatus>('loading')
+
+  // Cesium keeps the click handler for the viewer's lifetime, so route it through a ref
+  // to always reach the latest callback.
+  const onSelectRef = useRef(onSelectPlace)
+  useEffect(() => {
+    onSelectRef.current = onSelectPlace
+  }, [onSelectPlace])
 
   useEffect(() => {
     if (!ionToken || !containerRef.current) return
@@ -31,9 +48,19 @@ export function Globe() {
       return
     }
     addBorders(viewer).catch((error) => console.error('Could not load borders', error))
+    const labels = addPlaceLabels(viewer, (place) => onSelectRef.current(place))
+    labelsRef.current = labels
 
-    return () => viewer.destroy()
+    return () => {
+      labelsRef.current = null
+      labels.destroy()
+      viewer.destroy()
+    }
   }, [])
+
+  useEffect(() => {
+    labelsRef.current?.highlight(selectedPlace)
+  }, [selectedPlace])
 
   if (!ionToken) return <MissingToken />
 

@@ -2,8 +2,8 @@ import { Color, GeoJsonDataSource, PolylineDashMaterialProperty, Viewer } from '
 
 const CREDIT = 'Borders: Natural Earth'
 
-/** Below this camera height (meters), state/province borders are shown. */
-const STATES_MAX_HEIGHT = 3_000_000
+/** Below this camera height (meters), state/province borders and labels are shown. */
+export const STATES_MAX_HEIGHT = 3_000_000
 
 const COUNTRY_STYLE = { color: Color.fromCssColorString('#ffe9a8').withAlpha(0.9), width: 1.6 }
 const STATE_STYLE = { color: Color.WHITE.withAlpha(0.45), width: 1 }

@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 ## [Unreleased]
 
 ### Added
+- Country, state and province names on the globe. More names appear as you zoom in, and labels
+  never overlap. Long names are shortened with "…".
+- Click a name to open a sidebar with the full name and key facts: continent, region and population
+  for countries, and the country for states and provinces. Includes a link to read more on Wikipedia.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 
