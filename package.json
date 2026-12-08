@@ -11,7 +11,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "build:borders": "node scripts/build-borders.mjs"
+    "build:borders": "node scripts/build-borders.mjs",
+    "build:places": "node scripts/build-places.mjs"
   },
   "dependencies": {
     "cesium": "^1.148.1",

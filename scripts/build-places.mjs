@@ -1,0 +1,79 @@
+// Builds the place-name files the globe loads (labels and sidebar facts), from Natural Earth
+// (public domain, naturalearthdata.com). Run with `npm run build:places`.
+// Raw downloads are cached in data/raw/ (gitignored); outputs in public/data/ are committed.
+//
+// Keys are shortened to keep the files small; src/places/loadPlaces.ts expands them.
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+
+const SOURCE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson'
+const RAW_DIR = 'data/raw'
+const OUT_DIR = 'public/data'
+
+mkdirSync(RAW_DIR, { recursive: true })
+mkdirSync(OUT_DIR, { recursive: true })
+
+async function readSource(name) {
+  const path = `${RAW_DIR}/${name}.geojson`
+  if (!existsSync(path)) {
+    console.log(`Downloading ${name}…`)
+    const response = await fetch(`${SOURCE}/${name}.geojson`)
+    if (!response.ok) throw new Error(`Download failed (${response.status}): ${name}`)
+    writeFileSync(path, Buffer.from(await response.arrayBuffer()))
+  }
+  return JSON.parse(readFileSync(path, 'utf8')).features.map((feature) => feature.properties)
+}
+
+const round = (value) => Math.round(value * 10_000) / 10_000
+const clean = (value) => (value === null || value === undefined || value === '' ? undefined : value)
+
+function write(file, places) {
+  const path = `${OUT_DIR}/${file}`
+  writeFileSync(path, JSON.stringify(places))
+  console.log(`${path}: ${places.length} places, ${(statSync(path).size / 1024).toFixed(0)} KB`)
+}
+
+// Countries and territories.
+const countries = await readSource('ne_10m_admin_0_countries')
+const countryNames = new Map(countries.map((c) => [c.ADM0_A3, c.NAME_LONG]))
+
+write(
+  'country-places.json',
+  countries.map((c) => ({
+    id: c.ADM0_A3,
+    n: c.NAME_LONG,
+    // Formal name, only when it differs (e.g. "United States of America").
+    f: clean(c.FORMAL_EN !== c.NAME_LONG ? c.FORMAL_EN : undefined),
+    // Only clear-cut dependencies get a "Territory of …" line. Natural Earth's disputed and
+    // indeterminate classifications are deliberately not shown.
+    o: clean(
+      c.TYPE === 'Dependency' || (c.TYPE === 'Country' && c.SOVEREIGNT !== c.ADMIN) ? c.SOVEREIGNT : undefined,
+    ),
+    ct: clean(c.CONTINENT),
+    sr: clean(c.SUBREGION),
+    p: c.POP_EST > 0 ? c.POP_EST : undefined,
+    py: clean(c.POP_YEAR),
+    w: clean(c.WIKIDATAID),
+    x: round(c.LABEL_X),
+    y: round(c.LABEL_Y),
+    m: c.MIN_LABEL,
+  })),
+)
+
+// States, provinces and other first-level divisions.
+const states = await readSource('ne_10m_admin_1_states_provinces')
+write(
+  'state-places.json',
+  states
+    // A few unnamed areas (parts of Antarctica, small islands) have nothing to label.
+    .filter((s) => s.name_en || s.name)
+    .map((s) => ({
+      id: s.iso_3166_2 || `${s.adm0_a3}-${s.name}`,
+      n: s.name_en || s.name,
+      t: clean(s.type_en),
+      c: countryNames.get(s.adm0_a3) ?? s.admin,
+      w: clean(s.wikidataid),
+      x: round(s.longitude),
+      y: round(s.latitude),
+      m: s.min_label,
+    })),
+)
