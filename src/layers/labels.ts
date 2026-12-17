@@ -39,9 +39,24 @@ const maxHeight = (place: Place) => {
  */
 const COUNTRY_LABELS_MAX_HEIGHT = 10_000_000
 
+/**
+ * Label text is drawn at this multiple of its on-screen size and then scaled back down. Cesium
+ * otherwise rasterizes glyphs at 1× CSS pixels, which looks thin and soft on standard-density
+ * and fractionally scaled screens (common on Windows); the extra detail keeps it crisp everywhere.
+ */
+const LABEL_RENDER_SCALE = 2
+/** Outline width in on-screen pixels: a dark halo keeps names readable over bright imagery. */
+const OUTLINE_WIDTH = 3.5
+
+const labelStyle = (weight: number, size: number, color: Color) => ({
+  font: `${weight} ${size}px system-ui, "Segoe UI", sans-serif`,
+  renderFont: `${weight} ${size * LABEL_RENDER_SCALE}px system-ui, "Segoe UI", sans-serif`,
+  size,
+  color,
+})
 const STYLES = {
-  country: { font: '600 15px system-ui, sans-serif', size: 15, color: Color.WHITE },
-  state: { font: '13px system-ui, sans-serif', size: 13, color: Color.fromCssColorString('#e4e8ef') },
+  country: labelStyle(700, 17, Color.WHITE),
+  state: labelStyle(600, 14, Color.fromCssColorString('#eef1f6')),
 }
 const scratchWindow = new Cartesian2()
 const SELECTED_COLOR = Color.fromCssColorString('#ffd75e')
@@ -85,10 +100,11 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
       id: entry.place,
       position: entry.position,
       text: truncateLabel(entry.place.name),
-      font: style.font,
+      font: style.renderFont,
+      scale: 1 / LABEL_RENDER_SCALE,
       fillColor: selected?.entry === entry ? SELECTED_COLOR : style.color,
-      outlineColor: Color.BLACK.withAlpha(0.85),
-      outlineWidth: 3,
+      outlineColor: Color.BLACK.withAlpha(0.9),
+      outlineWidth: OUTLINE_WIDTH * LABEL_RENDER_SCALE,
       style: LabelStyle.FILL_AND_OUTLINE,
       horizontalOrigin: HorizontalOrigin.CENTER,
       verticalOrigin: VerticalOrigin.CENTER,
