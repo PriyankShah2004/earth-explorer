@@ -46,7 +46,7 @@ const COUNTRY_LABELS_MAX_HEIGHT = 10_000_000
  */
 const LABEL_RENDER_SCALE = 2
 /** Outline width in on-screen pixels: a dark halo keeps names readable over bright imagery. */
-const OUTLINE_WIDTH = 3.5
+const OUTLINE_WIDTH = 4
 
 const labelStyle = (weight: number, size: number, color: Color) => ({
   font: `${weight} ${size}px system-ui, "Segoe UI", sans-serif`,
@@ -55,8 +55,8 @@ const labelStyle = (weight: number, size: number, color: Color) => ({
   color,
 })
 const STYLES = {
-  country: labelStyle(700, 17, Color.WHITE),
-  state: labelStyle(600, 14, Color.fromCssColorString('#eef1f6')),
+  country: labelStyle(700, 20, Color.WHITE),
+  state: labelStyle(600, 16, Color.fromCssColorString('#eef1f6')),
 }
 const scratchWindow = new Cartesian2()
 const SELECTED_COLOR = Color.fromCssColorString('#ffd75e')
