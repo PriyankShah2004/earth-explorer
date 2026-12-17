@@ -55,8 +55,8 @@ const labelStyle = (weight: number, size: number, color: Color) => ({
   color,
 })
 const STYLES = {
-  country: labelStyle(700, 20, Color.WHITE),
-  state: labelStyle(600, 16, Color.fromCssColorString('#eef1f6')),
+  country: labelStyle(600, 20, Color.WHITE),
+  state: labelStyle(400, 16, Color.fromCssColorString('#eef1f6')),
 }
 const scratchWindow = new Cartesian2()
 const SELECTED_COLOR = Color.fromCssColorString('#ffd75e')

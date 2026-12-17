@@ -20,8 +20,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - Zooming in to state level no longer pauses for a second or so while borders and names load.
 - All state and province names in view appear together, instead of the ones near the edge of the
   screen (like West Virginia) showing up later.
-- Country and state names are larger, bolder and sharper, so they stay easy to read on large
-  monitors and Windows screens.
+- Country and state names are larger and sharper, so they stay easy to read on large monitors
+  and Windows screens.
 
 ## [0.2.0] - 2026-12-07
 
