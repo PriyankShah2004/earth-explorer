@@ -4,6 +4,7 @@
 //
 // Keys are shortened to keep the files small; src/places/loadPlaces.ts expands them.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import mapshaper from 'mapshaper'
 
 const SOURCE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson'
 const RAW_DIR = 'data/raw'
@@ -67,7 +68,8 @@ write(
     // A few unnamed areas (parts of Antarctica, small islands) have nothing to label.
     .filter((s) => s.name_en || s.name)
     .map((s) => ({
-      id: s.iso_3166_2 || `${s.adm0_a3}-${s.name}`,
+      // Natural Earth's own code: unique, unlike ISO 3166-2 (e.g. Bosnia's cantons share one).
+      id: s.adm1_code,
       n: s.name_en || s.name,
       t: clean(s.type_en),
       c: countryNames.get(s.adm0_a3) ?? s.admin,
@@ -77,3 +79,18 @@ write(
       m: s.min_label,
     })),
 )
+
+// State and province outlines, for finding which one was clicked. Only what's needed for that is
+// kept: each shape's state id (`s`, empty for the few unnamed areas) and country id (`c`).
+// Simplified and rounded to about 100 m, which is plenty for telling where a click landed.
+const shapesPath = `${OUT_DIR}/state-shapes.json`
+await mapshaper.runCommands(
+  [
+    `-i ${RAW_DIR}/ne_10m_admin_1_states_provinces.geojson`,
+    `-each "s = name_en || name ? adm1_code : '', c = adm0_a3"`,
+    '-filter-fields s,c',
+    '-simplify 10% keep-shapes',
+    `-o ${shapesPath} format=topojson quantization=200000`,
+  ].join(' '),
+)
+console.log(`${shapesPath}: ${(statSync(shapesPath).size / 1024).toFixed(0)} KB`)
