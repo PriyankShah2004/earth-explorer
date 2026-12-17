@@ -252,3 +252,39 @@ body,
   color: #fff;
   background: rgb(0 0 0 / 0.65);
 }
+
+/* Country and state names over the globe (positioned by src/layers/labels.ts). */
+.place-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.place-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 4px;
+  white-space: nowrap;
+  line-height: 1;
+  color: #eef1f6;
+  /* A soft dark halo keeps names readable over bright imagery. */
+  text-shadow:
+    0 0 2px rgb(0 0 0 / 0.95),
+    0 0 4px rgb(0 0 0 / 0.8),
+    0 1px 3px rgb(0 0 0 / 0.7);
+  will-change: transform;
+}
+
+.place-label.is-country {
+  color: #fff;
+}
+
+.place-label.is-selected {
+  color: #ffd75e;
+}
+
+.place-label[hidden] {
+  display: none;
+}

@@ -1,18 +1,11 @@
 import {
   Cartesian2,
   Cartesian3,
-  Color,
-  defined,
   Ellipsoid,
   EllipsoidalOccluder,
-  HorizontalOrigin,
-  Label,
-  LabelCollection,
-  LabelStyle,
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
   SceneTransforms,
-  VerticalOrigin,
   Viewer,
 } from 'cesium'
 import { loadCountries, loadStates, type Place } from '../places/places'
@@ -40,26 +33,19 @@ const maxHeight = (place: Place) => {
 const COUNTRY_LABELS_MAX_HEIGHT = 10_000_000
 
 /**
- * Label text is drawn at this multiple of its on-screen size and then scaled back down. Cesium
- * otherwise rasterizes glyphs at 1× CSS pixels, which looks thin and soft on standard-density
- * and fractionally scaled screens (common on Windows); the extra detail keeps it crisp everywhere.
+ * Names are ordinary HTML text laid over the globe, not Cesium labels. Cesium rasterizes label
+ * glyphs into a WebGL texture, which looks pixelated on standard-density and fractionally scaled
+ * screens (common on Windows). Browser text gets the system's own font smoothing at any scale.
  */
-const LABEL_RENDER_SCALE = 2
-/** Outline width in on-screen pixels: a dark halo keeps names readable over bright imagery. */
-const OUTLINE_WIDTH = 4
-
-const labelStyle = (weight: number, size: number, color: Color) => ({
+const labelStyle = (weight: number, size: number) => ({
   font: `${weight} ${size}px system-ui, "Segoe UI", sans-serif`,
-  renderFont: `${weight} ${size * LABEL_RENDER_SCALE}px system-ui, "Segoe UI", sans-serif`,
   size,
-  color,
 })
 const STYLES = {
-  country: labelStyle(600, 20, Color.WHITE),
-  state: labelStyle(400, 16, Color.fromCssColorString('#eef1f6')),
+  country: labelStyle(600, 20),
+  state: labelStyle(400, 16),
 }
 const scratchWindow = new Cartesian2()
-const SELECTED_COLOR = Color.fromCssColorString('#ffd75e')
 
 export function truncateLabel(name: string, max = MAX_LABEL_LENGTH) {
   return name.length > max ? `${name.slice(0, max - 1).trimEnd()}…` : name
@@ -77,69 +63,74 @@ export interface PlaceLabels {
  */
 export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) => void): PlaceLabels {
   const { scene } = viewer
-  const labels = scene.primitives.add(new LabelCollection({ scene })) as LabelCollection
+  const overlay = document.createElement('div')
+  overlay.className = 'place-labels'
+  viewer.container.appendChild(overlay)
 
-  // Every known place. Its Cesium label is only created the first time it could be shown:
+  // Every known place. Its element is only created the first time it could be shown:
   // creating all ~4,800 labels at once is what made zooming in to state level stall.
   interface Entry {
     place: Place
     position: Cartesian3
-    label?: Label
+    element?: HTMLDivElement
     size?: { width: number; height: number }
+  }
+  interface Box {
+    entry: Entry
+    x0: number
+    x1: number
+    y0: number
+    y1: number
   }
   const entries: Entry[] = []
   const entriesById = new Map<string, Entry>()
   const entryKey = (place: Place) => `${place.kind}:${place.id}`
-  let selected: { entry: Entry; color: Color } | undefined
+  let selected: Entry | undefined
+  let shown = new Set<Entry>()
+  let placed: Box[] = []
   const measure = document.createElement('canvas').getContext('2d')!
 
-  const labelFor = (entry: Entry): Label => {
-    if (entry.label) return entry.label
+  const elementFor = (entry: Entry): HTMLDivElement => {
+    if (entry.element) return entry.element
     const style = STYLES[entry.place.kind]
-    const label = labels.add({
-      id: entry.place,
-      position: entry.position,
-      text: truncateLabel(entry.place.name),
-      font: style.renderFont,
-      scale: 1 / LABEL_RENDER_SCALE,
-      fillColor: selected?.entry === entry ? SELECTED_COLOR : style.color,
-      outlineColor: Color.BLACK.withAlpha(0.9),
-      outlineWidth: OUTLINE_WIDTH * LABEL_RENDER_SCALE,
-      style: LabelStyle.FILL_AND_OUTLINE,
-      horizontalOrigin: HorizontalOrigin.CENTER,
-      verticalOrigin: VerticalOrigin.CENTER,
-      show: false,
-      // Always draw on top of the terrain; labels on the far side are hidden in updateVisibility.
-      disableDepthTestDistance: Number.POSITIVE_INFINITY,
-    })
+    const element = document.createElement('div')
+    element.className = `place-label is-${entry.place.kind}`
+    element.classList.toggle('is-selected', selected === entry)
+    element.style.font = style.font
+    element.textContent = truncateLabel(entry.place.name)
+    element.hidden = true
+    overlay.appendChild(element)
     measure.font = style.font
-    entry.label = label
-    entry.size = { width: measure.measureText(label.text).width + 8, height: style.size + 6 }
-    return label
+    entry.element = element
+    entry.size = { width: Math.ceil(measure.measureText(element.textContent).width) + 8, height: style.size + 6 }
+    return element
   }
 
   /**
-   * Decides which labels to show, each time the camera moves:
+   * Decides which labels to show and where, each time the globe is drawn after a camera move:
    * - no country names until the camera is below COUNTRY_LABELS_MAX_HEIGHT,
    * - only places within their zoom range (smaller places need you to zoom in further),
-   * - not on the far side of the Earth (depth testing is off so labels draw over terrain),
+   * - not on the far side of the Earth,
    * - and not overlapping a more important label: the selected place first, then countries
    *   before states, then larger places (lower Natural Earth label level), then those nearer
    *   the middle of the screen.
    */
   let lastCameraPosition: Cartesian3 | undefined
+  let lastSize = ''
   const updateVisibility = (force = false) => {
     const cameraPosition = viewer.camera.positionWC
-    if (!force && lastCameraPosition && Cartesian3.equalsEpsilon(cameraPosition, lastCameraPosition, 0, 1)) return
+    const { clientWidth, clientHeight } = scene.canvas
+    const size = `${clientWidth}x${clientHeight}`
+    const cameraMoved = !lastCameraPosition || !Cartesian3.equalsEpsilon(cameraPosition, lastCameraPosition, 0, 1)
+    if (!force && !cameraMoved && size === lastSize) return
     lastCameraPosition = Cartesian3.clone(cameraPosition, lastCameraPosition)
+    lastSize = size
 
     const height = viewer.camera.positionCartographic.height
     const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, cameraPosition)
-    const { clientWidth, clientHeight } = scene.canvas
     const candidates: { entry: Entry; x: number; y: number; rank: number }[] = []
 
     for (const entry of entries) {
-      if (entry.label) entry.label.show = false
       const { place } = entry
       if (place.kind === 'country' && height > COUNTRY_LABELS_MAX_HEIGHT) continue
       if (height > maxHeight(place)) continue
@@ -150,20 +141,26 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
       }
       const fromCenter = Math.hypot(screen.x - clientWidth / 2, screen.y - clientHeight / 2) / clientWidth
       const rank =
-        (selected?.entry === entry ? -1000 : 0) + (place.kind === 'country' ? 0 : 100) + place.minLabel * 2 + fromCenter
+        (selected === entry ? -1000 : 0) + (place.kind === 'country' ? 0 : 100) + place.minLabel * 2 + fromCenter
       candidates.push({ entry, x: screen.x, y: screen.y, rank })
     }
     candidates.sort((a, b) => a.rank - b.rank)
 
-    const placed: { x0: number; x1: number; y0: number; y1: number }[] = []
+    const nowShown = new Set<Entry>()
+    placed = []
     for (const { entry, x, y } of candidates) {
-      const label = labelFor(entry)
+      const element = elementFor(entry)
       const { width, height: boxHeight } = entry.size!
-      const box = { x0: x - width / 2, x1: x + width / 2, y0: y - boxHeight / 2, y1: y + boxHeight / 2 }
+      const box = { entry, x0: x - width / 2, x1: x + width / 2, y0: y - boxHeight / 2, y1: y + boxHeight / 2 }
       if (placed.some((p) => box.x0 < p.x1 && p.x0 < box.x1 && box.y0 < p.y1 && p.y0 < box.y1)) continue
       placed.push(box)
-      label.show = true
+      nowShown.add(entry)
+      // Whole pixels keep the text crisp.
+      element.style.transform = `translate(${Math.round(box.x0)}px, ${Math.round(box.y0)}px)`
+      element.hidden = false
     }
+    for (const entry of shown) if (!nowShown.has(entry)) entry.element!.hidden = true
+    shown = nowShown
   }
 
   const addPlaces = (places: Place[]) => {
@@ -174,7 +171,6 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
       entriesById.set(entryKey(place), entry)
     }
     updateVisibility(true)
-    scene.requestRender()
   }
 
   loadCountries()
@@ -190,47 +186,37 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
       .then(addPlaces)
       .catch((error) => console.error('Could not load state names', error))
   }
-  viewer.camera.changed.addEventListener(loadStatesWhenClose)
+  const removeCameraListener = viewer.camera.changed.addEventListener(loadStatesWhenClose)
   loadStatesWhenClose()
 
-  scene.preRender.addEventListener(() => updateVisibility())
+  // After each frame is drawn, so the names move in step with the globe.
+  const removeRenderListener = scene.postRender.addEventListener(() => updateVisibility())
 
-  // Clicking and hovering.
+  // Clicking and hovering. The labels let pointer events through to the globe (so dragging
+  // across a name still spins it); clicks are matched against the shown labels' boxes instead.
   const handler = new ScreenSpaceEventHandler(scene.canvas)
-  const pickPlace = (position: Cartesian2): Place | undefined => {
-    const picked = scene.pick(position)
-    return defined(picked) && picked.primitive instanceof Label ? (picked.id as Place) : undefined
-  }
+  const placeAt = ({ x, y }: Cartesian2): Place | undefined =>
+    placed.find((box) => x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1)?.entry.place
   handler.setInputAction((event: { position: Cartesian2 }) => {
-    onSelect(pickPlace(event.position) ?? null)
+    onSelect(placeAt(event.position) ?? null)
   }, ScreenSpaceEventType.LEFT_CLICK)
-
-  let hoverQueued = false
   handler.setInputAction((event: { endPosition: Cartesian2 }) => {
-    if (hoverQueued) return
-    hoverQueued = true
-    requestAnimationFrame(() => {
-      hoverQueued = false
-      if (viewer.isDestroyed()) return
-      scene.canvas.style.cursor = pickPlace(event.endPosition) ? 'pointer' : ''
-    })
+    scene.canvas.style.cursor = placeAt(event.endPosition) ? 'pointer' : ''
   }, ScreenSpaceEventType.MOUSE_MOVE)
 
   return {
     highlight(place) {
       if (viewer.isDestroyed()) return
-      if (selected?.entry.label) selected.entry.label.fillColor = selected.color
-      selected = undefined
-      const entry = place && entriesById.get(entryKey(place))
-      if (entry) {
-        selected = { entry, color: STYLES[entry.place.kind].color }
-        if (entry.label) entry.label.fillColor = SELECTED_COLOR
-      }
+      selected?.element?.classList.remove('is-selected')
+      selected = (place && entriesById.get(entryKey(place))) || undefined
+      selected?.element?.classList.add('is-selected')
       updateVisibility(true)
-      scene.requestRender()
     },
     destroy() {
       handler.destroy()
+      removeRenderListener()
+      removeCameraListener()
+      overlay.remove()
     },
   }
 }
