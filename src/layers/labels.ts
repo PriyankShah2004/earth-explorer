@@ -3,12 +3,14 @@ import {
   Cartesian3,
   Ellipsoid,
   EllipsoidalOccluder,
+  Math as CesiumMath,
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
   SceneTransforms,
   Viewer,
 } from 'cesium'
 import { loadCountries, loadStates, type Place } from '../places/places'
+import { preloadRegions, regionAt } from '../places/regions'
 import { STATES_MAX_HEIGHT, STATES_PRELOAD_HEIGHT } from './borders'
 
 /** Labels longer than this many characters are shortened with an ellipsis. */
@@ -58,8 +60,8 @@ export interface PlaceLabels {
 }
 
 /**
- * Draws country and state/province names. Clicking a label calls `onSelect` with its place;
- * clicking anywhere else calls it with `null`.
+ * Draws country and state/province names. Clicking a label, or anywhere on land, calls `onSelect`
+ * with that place and centers the view on it; clicking the sea or space calls it with `null`.
  */
 export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) => void): PlaceLabels {
   const { scene } = viewer
@@ -177,17 +179,21 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
     .then(addPlaces)
     .catch((error) => console.error('Could not load country names', error))
 
-  // The states file is larger, so fetch it as the camera approaches state level.
-  let statesRequested = false
-  const loadStatesWhenClose = () => {
-    if (statesRequested || viewer.camera.positionCartographic.height > STATES_PRELOAD_HEIGHT) return
-    statesRequested = true
-    loadStates()
+  // The states file is larger, so fetch it as the camera approaches state level (or when a
+  // click needs it).
+  let statesLoaded: Promise<void> | undefined
+  const requestStates = () =>
+    (statesLoaded ??= loadStates()
       .then(addPlaces)
-      .catch((error) => console.error('Could not load state names', error))
+      .catch((error) => console.error('Could not load state names', error)))
+  const loadStatesWhenClose = () => {
+    if (viewer.camera.positionCartographic.height <= STATES_PRELOAD_HEIGHT) void requestStates()
   }
   const removeCameraListener = viewer.camera.changed.addEventListener(loadStatesWhenClose)
   loadStatesWhenClose()
+
+  // Outlines for click-anywhere selection: fetched in the background once the globe is up.
+  const preloadTimer = setTimeout(() => preloadRegions().catch(() => {}), 2000)
 
   // After each frame is drawn, so the names move in step with the globe.
   const removeRenderListener = scene.postRender.addEventListener(() => updateVisibility())
@@ -197,8 +203,48 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
   const handler = new ScreenSpaceEventHandler(scene.canvas)
   const placeAt = ({ x, y }: Cartesian2): Place | undefined =>
     placed.find((box) => x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1)?.entry.place
-  handler.setInputAction((event: { position: Cartesian2 }) => {
-    onSelect(placeAt(event.position) ?? null)
+
+  /**
+   * The place under a click that missed every label: the state/province there once state
+   * borders are showing, otherwise the country. Undefined over the sea or off the globe.
+   */
+  const placeUnder = async (position: Cartesian2): Promise<Place | undefined> => {
+    const point = viewer.camera.pickEllipsoid(position)
+    if (!point) return undefined
+    const { longitude, latitude } = Ellipsoid.WGS84.cartesianToCartographic(point)
+    const region = await regionAt(CesiumMath.toDegrees(longitude), CesiumMath.toDegrees(latitude))
+    if (!region) return undefined
+    if (region.stateId && viewer.camera.positionCartographic.height < STATES_MAX_HEIGHT) {
+      await requestStates()
+      const state = entriesById.get(`state:${region.stateId}`)
+      if (state) return state.place
+    }
+    return entriesById.get(`country:${region.countryId}`)?.place
+  }
+
+  /** Centers the view on a place, keeping the current height. */
+  const flyTo = (place: Place) => {
+    viewer.camera.flyTo({
+      destination: Cartesian3.fromDegrees(place.longitude, place.latitude, viewer.camera.positionCartographic.height),
+      duration: 1,
+    })
+  }
+
+  let clickId = 0
+  handler.setInputAction(async (event: { position: Cartesian2 }) => {
+    const id = ++clickId
+    let place = placeAt(event.position)
+    if (!place) {
+      try {
+        place = await placeUnder(event.position)
+      } catch (error) {
+        console.error('Could not look up the clicked place', error)
+      }
+    }
+    // Ignore a slow lookup if another click has happened since.
+    if (id !== clickId || viewer.isDestroyed()) return
+    onSelect(place ?? null)
+    if (place) flyTo(place)
   }, ScreenSpaceEventType.LEFT_CLICK)
   handler.setInputAction((event: { endPosition: Cartesian2 }) => {
     scene.canvas.style.cursor = placeAt(event.endPosition) ? 'pointer' : ''
@@ -213,6 +259,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
       updateVisibility(true)
     },
     destroy() {
+      clearTimeout(preloadTimer)
       handler.destroy()
       removeRenderListener()
       removeCameraListener()

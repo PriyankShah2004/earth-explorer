@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   zoomed-out globe and appear once you zoom in partway.
 - Click a name to open a sidebar with the full name and key facts: continent, region and population
   for countries, and the country for states and provinces. Includes a link to read more on Wikipedia.
+- Click anywhere on land to open that place: the country when zoomed out, or the state or province
+  once state borders are showing. The view glides over to center on it.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.

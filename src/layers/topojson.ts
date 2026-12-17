@@ -105,3 +105,68 @@ function chainArcs(ids: number[], arcs: Point[][]): Point[][] {
   }
   return lines
 }
+
+/** A polygon feature: its properties and its rings, each a flat [lon, lat, lon, lat, …] list. */
+export interface Shape {
+  properties: Record<string, string>
+  rings: number[][]
+}
+
+type TopoPolygon =
+  | { type: 'Polygon'; arcs: number[][]; properties: Record<string, string> }
+  | { type: 'MultiPolygon'; arcs: number[][][]; properties: Record<string, string> }
+  | { type: null; properties: Record<string, string> }
+
+/** Reads a TopoJSON file of polygons, like public/data/state-shapes.json. */
+export async function loadShapes(url: string): Promise<Shape[]> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Could not load ${url} (${response.status})`)
+  const topology = (await response.json()) as Omit<Topology, 'objects'> & {
+    objects: Record<string, { geometries: TopoPolygon[] }>
+  }
+  const [scaleX, scaleY] = topology.transform.scale
+  const [translateX, translateY] = topology.transform.translate
+
+  // Absolute lon/lat for every arc, decoded once.
+  const arcs = topology.arcs.map((arc) => {
+    let x = 0
+    let y = 0
+    const out = new Array<number>(arc.length * 2)
+    arc.forEach(([dx, dy], i) => {
+      out[i * 2] = (x += dx) * scaleX + translateX
+      out[i * 2 + 1] = (y += dy) * scaleY + translateY
+    })
+    return out
+  })
+
+  // A ring is its arcs joined end to end; a negative index (~i) means arc i reversed.
+  const ring = (ids: number[]) => {
+    const out: number[] = []
+    for (const id of ids) {
+      const arc = arcs[id < 0 ? ~id : id]
+      const points = id < 0 ? reversePoints(arc) : arc
+      // Each arc starts where the last one ended; skip the repeated point.
+      for (let i = out.length ? 2 : 0; i < points.length; i++) out.push(points[i])
+    }
+    return out
+  }
+
+  const shapes: Shape[] = []
+  for (const object of Object.values(topology.objects)) {
+    for (const geometry of object.geometries) {
+      if (geometry.type === null) continue
+      const polygons = geometry.type === 'Polygon' ? [geometry.arcs] : geometry.arcs
+      shapes.push({ properties: geometry.properties, rings: polygons.flatMap((polygon) => polygon.map(ring)) })
+    }
+  }
+  return shapes
+}
+
+function reversePoints(flat: number[]): number[] {
+  const out = new Array<number>(flat.length)
+  for (let i = 0, j = flat.length - 2; j >= 0; i += 2, j -= 2) {
+    out[i] = flat[j]
+    out[i + 1] = flat[j + 1]
+  }
+  return out
+}
