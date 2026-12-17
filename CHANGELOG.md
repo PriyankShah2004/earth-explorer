@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   for countries, and the country for states and provinces. Includes a link to read more on Wikipedia.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
+- The app version in the bottom-right corner. Click it to see what changed in each release.
 
 ### Fixed
 - Zooming in to state level no longer pauses for a second or so while borders and names load.

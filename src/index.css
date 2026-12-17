@@ -231,3 +231,24 @@ body,
     transform: translateY(100%);
   }
 }
+
+/* Version label, bottom-right; Cesium's credits sit bottom-left. Below the sidebar (z-index 10). */
+.version-badge {
+  position: fixed;
+  right: 10px;
+  bottom: 8px;
+  z-index: 5;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.45);
+  color: rgb(255 255 255 / 0.75);
+  font: 500 11px/1.4 system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.version-badge:hover,
+.version-badge:focus-visible {
+  color: #fff;
+  background: rgb(0 0 0 / 0.65);
+}
