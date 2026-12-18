@@ -12,7 +12,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "build:borders": "node scripts/build-borders.mjs",
-    "build:places": "node scripts/build-places.mjs"
+    "build:places": "node scripts/build-places.mjs",
+    "build:attractions": "node scripts/build-attractions.mjs"
   },
   "dependencies": {
     "cesium": "^1.148.1",
