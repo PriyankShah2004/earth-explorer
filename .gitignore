@@ -33,3 +33,6 @@ public/cesium
 
 # Raw downloads for data scripts (processed outputs in public/data are committed)
 data/raw
+
+# Local Wrangler state (local KV data and build output for `wrangler dev`)
+.wrangler

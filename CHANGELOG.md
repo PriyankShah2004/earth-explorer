@@ -17,6 +17,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - Preview of a richer place sidebar for the United States and Ohio: a photo banner, the flag, and
   tabs for Overview, Stats, History, Geography, Culture and "Known for" (the most visited places,
   with yearly visitor numbers, and food), with text from Wikipedia and facts from Wikidata.
+- Place details load in one quick step and open almost instantly once anyone has viewed that
+  place in the past week.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.
