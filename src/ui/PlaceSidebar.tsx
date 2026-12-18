@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
+import { DETAILS_PREVIEW_IDS } from '../places/details'
 import type { Place } from '../places/places'
+import { PlaceDetailsView } from './PlaceDetailsView'
 
 const numberFormat = new Intl.NumberFormat('en-US')
 
 /**
- * Details for the clicked country or state. Shows what we know today; descriptions and more
- * info will be added later, keyed by the place's Wikidata ID.
+ * Details for the clicked country or state. Places in the preview (the US and Ohio) get the rich
+ * view with a photo and tabs; the rest show the basic facts from Natural Earth.
  */
 export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -20,16 +22,26 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [place, onClose])
 
+  const rich = place?.wikidataId && DETAILS_PREVIEW_IDS.has(place.wikidataId) ? place.wikidataId : undefined
+  const header = place && (
+    <header className="sidebar-header">
+      <p className="sidebar-kicker">{kicker(place)}</p>
+      <button ref={closeRef} type="button" className="sidebar-close" onClick={onClose} aria-label="Close">
+        ×
+      </button>
+    </header>
+  )
+
   return (
-    <aside className={`sidebar${place ? ' is-open' : ''}`} aria-label="Place details" aria-hidden={!place}>
-      {place && (
+    <aside
+      className={`sidebar${place ? ' is-open' : ''}${rich ? ' is-rich' : ''}`}
+      aria-label="Place details"
+      aria-hidden={!place}
+    >
+      {place && rich && <PlaceDetailsView place={place} wikidataId={rich} header={header} />}
+      {place && !rich && (
         <>
-          <header className="sidebar-header">
-            <p className="sidebar-kicker">{kicker(place)}</p>
-            <button ref={closeRef} type="button" className="sidebar-close" onClick={onClose} aria-label="Close">
-              ×
-            </button>
-          </header>
+          {header}
           <h2 className="sidebar-title">{place.name}</h2>
           {place.kind === 'country' && place.formalName && <p className="sidebar-subtitle">{place.formalName}</p>}
 

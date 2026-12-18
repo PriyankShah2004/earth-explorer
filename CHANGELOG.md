@@ -14,6 +14,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   for countries, and the country for states and provinces. Includes a link to read more on Wikipedia.
 - Click anywhere on land to open that place: the country when zoomed out, or the state or province
   once state borders are showing. The view glides over to center on it.
+- Preview of a richer place sidebar for the United States and Ohio: a photo banner, the flag, and
+  tabs for Overview, Stats, History, Geography, Culture and "Known for" (the most visited places,
+  with yearly visitor numbers, and food), with text from Wikipedia and facts from Wikidata.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.
