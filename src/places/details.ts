@@ -8,7 +8,15 @@ import { fetchPlaceDetails, type AttractionsFile, type PlaceDetails, type PlaceK
 export type { Attraction, Fact, PlaceDetails, Photo, PlaceKind } from './details-source'
 
 /** Places with the rich sidebar while it's a preview: the United States and Ohio. */
-export const DETAILS_PREVIEW_IDS = new Set(['Q30', 'Q1397'])
+const DETAILS_PREVIEW_IDS = new Set(['Q30', 'Q1397'])
+
+/**
+ * Opening the site with `?preview=all` shows the rich sidebar for every place, to try it out
+ * before it's rolled out. Unlisted: ordinary visitors only see it for the places above.
+ */
+const PREVIEW_ALL = new URLSearchParams(window.location.search).get('preview') === 'all'
+
+export const hasRichDetails = (wikidataId: string) => PREVIEW_ALL || DETAILS_PREVIEW_IDS.has(wikidataId)
 
 const cache = new Map<string, Promise<PlaceDetails>>()
 

@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { DETAILS_PREVIEW_IDS } from '../places/details'
+import { hasRichDetails } from '../places/details'
 import type { Place } from '../places/places'
 import { PlaceDetailsView } from './PlaceDetailsView'
 
 const numberFormat = new Intl.NumberFormat('en-US')
 
 /**
- * Details for the clicked country or state. Places in the preview (the US and Ohio) get the rich
- * view with a photo and tabs; the rest show the basic facts from Natural Earth.
+ * Details for the clicked country or state. Places in the preview (the US and Ohio, or every
+ * place with `?preview=all`) get the rich view with a photo and tabs; the rest show the basic
+ * facts from Natural Earth.
  */
 export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -22,7 +23,7 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [place, onClose])
 
-  const rich = place?.wikidataId && DETAILS_PREVIEW_IDS.has(place.wikidataId) ? place.wikidataId : undefined
+  const rich = place?.wikidataId && hasRichDetails(place.wikidataId) ? place.wikidataId : undefined
   const header = place && (
     <header className="sidebar-header">
       <p className="sidebar-kicker">{kicker(place)}</p>
