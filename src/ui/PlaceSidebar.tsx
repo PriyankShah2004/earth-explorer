@@ -6,9 +6,9 @@ import { PlaceDetailsView } from './PlaceDetailsView'
 const numberFormat = new Intl.NumberFormat('en-US')
 
 /**
- * Details for the clicked country or state. Places in the preview (the US and Ohio, or every
- * place with `?preview=all`) get the rich view with a photo and tabs; the rest show the basic
- * facts from Natural Earth.
+ * Details for the clicked country or state. Countries, and states in the preview (Ohio, or all
+ * of them with `?preview=all`), get the rich view with a photo and tabs; other states and
+ * provinces show the basic facts from Natural Earth.
  */
 export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -23,7 +23,7 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [place, onClose])
 
-  const rich = place?.wikidataId && hasRichDetails(place.wikidataId) ? place.wikidataId : undefined
+  const rich = place?.wikidataId && hasRichDetails(place.wikidataId, place.kind) ? place.wikidataId : undefined
   const header = place && (
     <header className="sidebar-header">
       <p className="sidebar-kicker">{kicker(place)}</p>
