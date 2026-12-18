@@ -7,19 +7,6 @@ import { fetchPlaceDetails, type AttractionsFile, type PlaceDetails, type PlaceK
 
 export type { Attraction, Fact, PlaceDetails, Photo, PlaceKind } from './details-source'
 
-/** States and provinces with the rich sidebar while it's a preview for them: Ohio. */
-const STATE_PREVIEW_IDS = new Set(['Q1397'])
-
-/**
- * Opening the site with `?preview=all` also shows the rich sidebar for every state and province,
- * to try it out before it's rolled out to them. Unlisted: not meant for ordinary visitors.
- */
-const PREVIEW_ALL = new URLSearchParams(window.location.search).get('preview') === 'all'
-
-/** Every country has the rich sidebar; states and provinces only in the preview. */
-export const hasRichDetails = (wikidataId: string, kind: PlaceKind) =>
-  kind === 'country' || PREVIEW_ALL || STATE_PREVIEW_IDS.has(wikidataId)
-
 const cache = new Map<string, Promise<PlaceDetails>>()
 
 export function loadPlaceDetails(wikidataId: string, kind: PlaceKind): Promise<PlaceDetails> {
