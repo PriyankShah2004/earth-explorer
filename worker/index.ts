@@ -11,6 +11,7 @@
  *   The signed-in user's ID, from the Firebase token in the Authorization header; 401 without one.
  */
 import { signedInUser } from './auth'
+import placeIds from './place-ids.json'
 import { fetchPlaceDetails, type AttractionsFile, type PlaceKind } from '../src/places/details-source'
 
 interface Env {
@@ -20,9 +21,12 @@ interface Env {
   FIREBASE_PROJECT_ID?: string
 }
 
+/** The Wikidata IDs of every country and state, written by scripts/build-places.mjs. */
+const knownIds = { country: new Set(placeIds.country), state: new Set(placeIds.state) }
+
 const CACHE_SECONDS = 7 * 24 * 60 * 60
 /** Bump when PlaceDetails or attractions.json changes, so older cached copies are ignored. */
-const CACHE_FORMAT = 2
+const CACHE_FORMAT = 3
 /** Wikimedia asks servers to identify themselves with a way to reach the operator. */
 const WIKIMEDIA_HEADERS = { 'User-Agent': 'earth-explorer/1.0 (https://github.com/PriyankShah2004/earth-explorer)' }
 
@@ -35,14 +39,23 @@ export default {
     if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
     const kind = url.searchParams.get('kind')
     if (kind !== 'country' && kind !== 'state') return json({ error: 'kind must be country or state' }, 400)
+    // Only places on our globe: anything else would let strangers fill the cache and use up the
+    // free plan's daily writes.
+    if (!knownIds[kind].has(place[1])) return json({ error: 'Unknown place' }, 404)
     return placeDetails(place[1], kind, request, env, context)
   },
 }
 
 async function me(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
-  const userId = await signedInUser(request, env.FIREBASE_PROJECT_ID)
-  return userId ? json({ id: userId }, 200) : json({ error: 'Not signed in' }, 401)
+  try {
+    const userId = await signedInUser(request, env.FIREBASE_PROJECT_ID)
+    return userId ? json({ id: userId }, 200) : json({ error: 'Not signed in' }, 401)
+  } catch (error) {
+    // Google's signing keys couldn't be fetched: we can't tell, which isn't the same as signed out.
+    console.error('Could not check the sign-in', error)
+    return json({ error: 'Could not check the sign-in' }, 503)
+  }
 }
 
 async function placeDetails(
@@ -66,7 +79,8 @@ async function placeDetails(
     context.waitUntil(env.PLACE_CACHE.put(key, body, { expirationTtl: CACHE_SECONDS }).catch(() => {}))
     return jsonText(body, 'MISS')
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : 'Lookup failed' }, 502)
+    console.error(`Could not load ${key}`, error)
+    return json({ error: 'Could not load this place' }, 502)
   }
 }
 
@@ -82,6 +96,9 @@ function loadAttractions(env: Env, request: Request): Promise<AttractionsFile> {
   return attractions
 }
 
+/** Browsers must treat a response as the type it says (static files get this from public/_headers). */
+const NO_SNIFF = { 'X-Content-Type-Options': 'nosniff' }
+
 function jsonText(body: string, cache: 'HIT' | 'MISS'): Response {
   return new Response(body, {
     headers: {
@@ -89,6 +106,7 @@ function jsonText(body: string, cache: 'HIT' | 'MISS'): Response {
       // Browsers may reuse it for an hour; the KV copy is what's shared between visitors.
       'Cache-Control': 'public, max-age=3600',
       'X-Cache': cache,
+      ...NO_SNIFF,
     },
   })
 }
@@ -96,6 +114,6 @@ function jsonText(body: string, cache: 'HIT' | 'MISS'): Response {
 function json(value: unknown, status: number): Response {
   return new Response(JSON.stringify(value), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...NO_SNIFF },
   })
 }

@@ -2,7 +2,7 @@
 // (public domain, naturalearthdata.com). Run with `npm run build:places`.
 // Raw downloads are cached in data/raw/ (gitignored); outputs in public/data/ are committed.
 //
-// Keys are shortened to keep the files small; src/places/loadPlaces.ts expands them.
+// Keys are shortened to keep the files small; src/places/places.ts expands them.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import mapshaper from 'mapshaper'
 
@@ -78,6 +78,13 @@ write(
       y: round(s.latitude),
       m: s.min_label,
     })),
+)
+
+// The IDs the Worker accepts (worker/index.ts): part of its code, not served to browsers.
+const ids = (features, key) => [...new Set(features.map((f) => f[key]).filter(Boolean))].sort()
+writeFileSync(
+  'worker/place-ids.json',
+  JSON.stringify({ country: ids(countries, 'WIKIDATAID'), state: ids(states, 'wikidataid') }),
 )
 
 // State and province outlines, for finding which one was clicked. Only what's needed for that is

@@ -60,7 +60,7 @@ let cachedKeys: { keys: SigningKey[]; expires: number } | undefined
 /** Google's current public keys, kept for as long as Google says (they rotate every few hours). */
 async function googleKeys(): Promise<SigningKey[]> {
   if (cachedKeys && cachedKeys.expires > Date.now()) return cachedKeys.keys
-  const response = await fetch(KEYS_URL)
+  const response = await fetch(KEYS_URL, { signal: AbortSignal.timeout(5000) })
   if (!response.ok) throw new Error(`Could not fetch Google's signing keys (${response.status})`)
   const { keys } = (await response.json()) as { keys: SigningKey[] }
   const maxAge = Number(response.headers.get('Cache-Control')?.match(/max-age=(\d+)/)?.[1] ?? 300)

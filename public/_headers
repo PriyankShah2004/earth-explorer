@@ -1,0 +1,13 @@
+# Response headers for the static files (Cloudflare reads this file; the Worker sets its own).
+# Not set: Cross-Origin-Opener-Policy, which would cut off the Google sign-in pop-up.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Vite puts a hash in these names, so a changed file gets a new one. A day rather than forever,
+# because a missing file is answered with index.html, which mustn't stay cached under that name.
+/assets/*
+  Cache-Control: public, max-age=86400
