@@ -1,7 +1,9 @@
-# Globe
+# Earth Explorer
 
-A realistic 3D Earth in the browser. Spin it, zoom from the whole planet down to city scale, and see
-accurate country, state and province borders over real satellite imagery.
+A realistic 3D Earth in the browser. Spin it, zoom from the whole planet down to city scale, and click
+any country, state or province to learn about it.
+
+**Live site: [earth-explorer.shahpriyank2004.workers.dev](https://earth-explorer.shahpriyank2004.workers.dev)**
 
 ![The globe showing North and South America with country borders](docs/screenshot.jpg)
 
@@ -10,16 +12,22 @@ accurate country, state and province borders over real satellite imagery.
 - Spin by dragging; zoom with a scroll wheel, trackpad pinch or touch, from 40,000 km down to 1.5 km
 - Country borders everywhere, with disputed borders and lines of control drawn dashed
 - State and province borders that appear once you zoom in
-- Country, state and province names; click one to open a sidebar with its details
+- Click a name, or anywhere on land, to open that place's sidebar: photo, flag, key facts, history,
+  geography, culture, and its most visited or famous places
+- Sign in with Google (the base for saving places, which is planned)
 - Always fully lit, always looking straight down: a clean, map-like view of a real globe
 - Loading screen, and a clear message if the imagery can't be reached
 
-See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each release, and
+[ARCHITECTURE.md](ARCHITECTURE.md) for how it works and why it's built this way.
 
 ## Built with
 - [CesiumJS](https://cesium.com/platform/cesiumjs/) for the 3D globe, inside a thin React wrapper
 - [Cesium ion](https://cesium.com/platform/cesium-ion/) for imagery and terrain (free tier)
 - [Natural Earth](https://www.naturalearthdata.com/) border data, processed with [mapshaper](https://github.com/mbloch/mapshaper)
+- [Wikidata](https://www.wikidata.org) and [Wikipedia](https://en.wikipedia.org) for facts, text and photos
+- [Cloudflare Workers](https://workers.cloudflare.com) for hosting, the API and its cache
+- [Firebase Authentication](https://firebase.google.com/products/auth) for Google sign-in
 - React, TypeScript and Vite
 
 ## Notable details
@@ -34,7 +42,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 - **Renders only when something changes**, which saves battery when the globe is still.
 
 ## Run it locally
-You need Node.js 20 or newer and a free [Cesium ion](https://ion.cesium.com) access token.
+You need Node.js 22.18 or newer and a free [Cesium ion](https://ion.cesium.com) access token.
 
 ```bash
 npm install
@@ -44,9 +52,17 @@ npm run dev                  # opens at http://localhost:5173
 
 Other commands:
 - `npm run build`: production build into `dist/` (the token must be set at build time)
+- `npm test`: run the tests
 - `npm run lint`: lint the code
-- `npm run build:borders`: regenerate the border files from Natural Earth
+- `npx wrangler dev`: run the built site with its Worker (run `npm run build` first)
+- `npm run build:borders`, `build:places`, `build:attractions`: regenerate the files in `public/data/`
+
+Google sign-in is optional: its button stays hidden until the two `VITE_FIREBASE_*` values in
+`.env.example` are set. To use your own Firebase project, also change `FIREBASE_PROJECT_ID` in
+`wrangler.jsonc`.
 
 ## Credits
 Imagery and terrain © Cesium ion and its data providers (shown in the app's attribution).
 Border data from [Natural Earth](https://www.naturalearthdata.com/), public domain.
+Place text from Wikipedia ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), facts from
+Wikidata (CC0), and photos from Wikimedia Commons (credited in the sidebar).
