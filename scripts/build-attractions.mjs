@@ -8,6 +8,8 @@
 // Places get their country from Wikidata and their state from their coordinates, matched
 // against Natural Earth's state/province outlines.
 //
+// Each entry: [id, name, Commons image or null, visitors or null, year or null, longitude, latitude].
+//
 // Countries with no visitor counts at all get their most famous places instead (see
 // famous-places.mjs); those entries have null where the visitor count would be.
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -58,6 +60,8 @@ const query = async (sparql) => {
   return (await response.json()).results.bindings
 }
 
+/** About 10 m: plenty for a pin. */
+const round = (degrees) => Math.round(degrees * 10_000) / 10_000
 const qid = (uri) => uri.slice(uri.lastIndexOf('/') + 1)
 
 console.log('Querying Wikidata…')
@@ -114,7 +118,8 @@ for (const row of details) {
   if (!count || count.visitors <= 0 || excluded.has(id)) continue
   const match = row.point.value.match(/Point\(([-\d.e]+) ([-\d.e]+)\)/)
   const image = row.photo ? decodeURIComponent(row.photo.value.slice(row.photo.value.lastIndexOf('/') + 1)) : null
-  const entry = [id, row.name.value, image, count.visitors, count.year ?? null]
+  const point = match ? [round(Number(match[1])), round(Number(match[2]))] : [null, null]
+  const entry = [id, row.name.value, image, count.visitors, count.year ?? null, ...point]
 
   const places = new Set(row.countries.value.split(' ').filter(Boolean).map(qid))
   if (match) {

@@ -31,7 +31,7 @@ const MAX_COUNTRIES = 5
 
 /**
  * The most famous places in each of these countries, as attractions.json entries with no visitor
- * count: { countryId: [[id, name, Commons image or null, null, null], …] }.
+ * count: { countryId: [[id, name, Commons image or null, null, null, longitude, latitude], …] }.
  */
 export async function famousPlaces(countryIds, perPlace) {
   const candidates = {}
@@ -75,7 +75,9 @@ export async function famousPlaces(countryIds, perPlace) {
       // The sidebar links to the English article. P576 = demolished or dissolved.
       if (!title || claims.P576 || values('P17').length > MAX_COUNTRIES) continue
       if (types.some((type) => COUNTRIES.has(type) || (SETTLEMENTS.has(type) && !isHeritage))) continue
-      entries.set(id, [id, title.replace(/ \([^)]*\)$/, ''), values('P18')[0] ?? null, null, null])
+      const point = values('P625')[0]
+      const lonLat = point ? [round(point.longitude), round(point.latitude)] : [null, null]
+      entries.set(id, [id, title.replace(/ \([^)]*\)$/, ''), values('P18')[0] ?? null, null, null, ...lonLat])
     }
   })
 
@@ -85,6 +87,8 @@ export async function famousPlaces(countryIds, perPlace) {
       .filter(([, list]) => list.length),
   )
 }
+
+const round = (degrees) => Math.round(degrees * 10_000) / 10_000
 
 async function inParallel(items, work) {
   const queue = [...items]
