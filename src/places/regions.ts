@@ -20,7 +20,7 @@ let shapesPromise: Promise<IndexedShape[]> | undefined
 
 /** Starts loading the state/province outlines (about 0.5 MB compressed), if not already. */
 export function preloadRegions(): Promise<IndexedShape[]> {
-  shapesPromise ??= loadShapes('data/state-shapes.json').then((shapes) =>
+  shapesPromise ??= loadShapes('/data/state-shapes.json').then((shapes) =>
     shapes.map(({ properties, rings }) => {
       let [west, south, east, north] = [180, 90, -180, -90]
       for (const ring of rings) {

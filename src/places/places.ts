@@ -1,3 +1,5 @@
+import { fetchJson } from '../fetchJson'
+
 /** A country, territory, state or province that has a label on the globe. */
 export type Place = CountryPlace | StatePlace
 
@@ -57,14 +59,8 @@ interface RawState {
   m: number
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`Could not load ${url} (${response.status})`)
-  return response.json() as Promise<T>
-}
-
 export async function loadCountries(): Promise<CountryPlace[]> {
-  const raw = await fetchJson<RawCountry[]>('data/country-places.json')
+  const raw = await fetchJson<RawCountry[]>('/data/country-places.json')
   return raw.map((r) => ({
     kind: 'country',
     id: r.id,
@@ -83,7 +79,7 @@ export async function loadCountries(): Promise<CountryPlace[]> {
 }
 
 export async function loadStates(): Promise<StatePlace[]> {
-  const raw = await fetchJson<RawState[]>('data/state-places.json')
+  const raw = await fetchJson<RawState[]>('/data/state-places.json')
   return raw.map((r) => ({
     kind: 'state',
     id: r.id,

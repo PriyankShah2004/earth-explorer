@@ -21,7 +21,7 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [place, onClose])
 
-  const rich = place?.wikidataId
+  const wikidataId = place?.wikidataId
   const header = place && (
     <header className="sidebar-header">
       <p className="sidebar-kicker">{kicker(place)}</p>
@@ -33,29 +33,18 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
 
   return (
     <aside
-      className={`sidebar${place ? ' is-open' : ''}${rich ? ' is-rich' : ''}`}
+      className={`sidebar${place ? ' is-open' : ''}${wikidataId ? ' is-rich' : ''}`}
       aria-label="Place details"
       aria-hidden={!place}
     >
-      {place && rich && <PlaceDetailsView place={place} wikidataId={rich} header={header} />}
-      {place && !rich && (
+      {place && wikidataId && <PlaceDetailsView place={place} wikidataId={wikidataId} header={header} />}
+      {place && !wikidataId && (
         <>
           {header}
           <h2 className="sidebar-title">{place.name}</h2>
           {place.kind === 'country' && place.formalName && <p className="sidebar-subtitle">{place.formalName}</p>}
 
           <dl className="sidebar-facts">{facts(place)}</dl>
-
-          {place.wikidataId && (
-            <a
-              className="sidebar-link"
-              href={`https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/${place.wikidataId}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Read more on Wikipedia ↗
-            </a>
-          )}
         </>
       )}
     </aside>

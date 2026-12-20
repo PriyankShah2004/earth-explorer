@@ -60,11 +60,3 @@ export async function deleteAccount(): Promise<void> {
   await reauthenticateWithPopup(user, new GoogleAuthProvider())
   await deleteUser(user)
 }
-
-/** The person closed or replaced the Google window: not an error worth showing. */
-export const isCancelled = (error: unknown) =>
-  ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(codeOf(error) ?? '')
-
-export const isPopupBlocked = (error: unknown) => codeOf(error) === 'auth/popup-blocked'
-
-const codeOf = (error: unknown) => (error as { code?: string } | undefined)?.code

@@ -1,3 +1,5 @@
+import { fetchJson } from '../fetchJson'
+
 /**
  * Minimal TopoJSON reader for the line files made by scripts/build-borders.mjs.
  * Returns each border as one long polyline: TopoJSON splits lines into many small arcs wherever
@@ -22,9 +24,7 @@ export interface BorderLine {
 }
 
 export async function loadBorderLines(url: string): Promise<BorderLine[]> {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`Could not load ${url} (${response.status})`)
-  return decodeLines((await response.json()) as Topology)
+  return decodeLines(await fetchJson<Topology>(url))
 }
 
 type Point = [number, number]
@@ -119,11 +119,9 @@ type TopoPolygon =
 
 /** Reads a TopoJSON file of polygons, like public/data/state-shapes.json. */
 export async function loadShapes(url: string): Promise<Shape[]> {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`Could not load ${url} (${response.status})`)
-  const topology = (await response.json()) as Omit<Topology, 'objects'> & {
-    objects: Record<string, { geometries: TopoPolygon[] }>
-  }
+  const topology = await fetchJson<
+    Omit<Topology, 'objects'> & { objects: Record<string, { geometries: TopoPolygon[] }> }
+  >(url)
   const [scaleX, scaleY] = topology.transform.scale
   const [translateX, translateY] = topology.transform.translate
 

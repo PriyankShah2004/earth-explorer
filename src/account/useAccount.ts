@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Account } from './firebase'
 
 /** Sign-in is off (and its button hidden) until both Firebase values are set at build time. */
-export const ACCOUNTS_ENABLED = !!(import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID)
+const ACCOUNTS_ENABLED = !!(import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID)
 
 /** Lets the globe start loading before the sign-in code (~2 s in). */
 const LOAD_DELAY_MS = 2000
@@ -33,13 +33,14 @@ export function useAccount() {
 
   const run = useCallback(async (action: 'signIn' | 'signOut' | 'deleteAccount', failure: string) => {
     setError(undefined)
-    const firebase = await import('./firebase')
     try {
-      await firebase[action]()
+      await (await import('./firebase'))[action]()
     } catch (reason) {
-      if (firebase.isCancelled(reason)) return
+      const code = (reason as { code?: string } | undefined)?.code
+      // The person closed or replaced the Google window: not an error worth showing.
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return
       console.error(failure, reason)
-      setError(firebase.isPopupBlocked(reason) ? 'Your browser blocked the Google window. Allow pop-ups and try again.' : failure)
+      setError(code === 'auth/popup-blocked' ? 'Your browser blocked the Google window. Allow pop-ups and try again.' : failure)
     }
   }, [])
 
