@@ -34,7 +34,6 @@ export interface Attraction {
 }
 
 export interface PlaceDetails {
-  wikipediaTitle?: string
   wikipediaUrl?: string
   description?: string
   banner?: Photo
@@ -51,7 +50,6 @@ export interface PlaceDetails {
   cuisine: string[]
   neighbours: string[]
   highestPoint?: string
-  languages: string[]
   /** Most visited first, or most famous first where there are no visitor counts. */
   attractions: Attraction[]
 }
@@ -90,10 +88,13 @@ interface Entity {
 type Quantity = { amount: string; unit: string }
 type Time = { time: string; precision: number }
 
+/** Give up on a Wikimedia request after this long, rather than loading forever. */
+const TIMEOUT_MS = 10_000
+
 const getter =
   (headers?: Record<string, string>): Get =>
   async <T>(url: string) => {
-    const response = await fetch(url, { headers })
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
     if (!response.ok) throw new Error(`Request failed (${response.status}): ${url}`)
     return response.json() as Promise<T>
   }
@@ -132,14 +133,24 @@ function yearOf(claim: Claim): number | undefined {
 const itemId = (claim: Claim) => (claim.mainsnak.datavalue?.value as { id?: string } | undefined)?.id
 const stringValue = (claim: Claim) => claim.mainsnak.datavalue?.value as string
 const quantity = (claim: Claim) => claim.mainsnak.datavalue?.value as Quantity
+/** The unit's Wikidata ID, or "1" when the number has none. */
+const unitOf = ({ unit }: Quantity) => unit.slice(unit.lastIndexOf('/') + 1)
+
+/** km² in each unit areas are given in: km², hectare, m², square mile. */
+const SQUARE_KM: Record<string, number> = { Q712226: 1, Q35852: 0.01, Q25343: 1e-6, Q232291: 2.589988 }
+/** US dollar, euro, Canadian dollar. Older World Bank imports leave the unit out; they are in US dollars. */
+const CURRENCIES: Record<string, string> = { Q4917: 'US$', '1': 'US$', Q4916: '€', Q1104069: 'CA$' }
 const commonsUrl = (file: string, width: number) =>
   `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=${width}`
 
 // Item-valued properties whose labels we need. P = property, used in quick facts and stats.
 const ITEM_PROPERTIES = ['P36', 'P37', 'P38', 'P122', 'P35', 'P6', 'P610', 'P421', 'P47', 'P85', 'P1622', 'P78']
 
-const numberFormat = new Intl.NumberFormat('en-US')
-const compactMoney = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
+const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+const decimalFormat = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2 })
+/** Whole numbers, except small ones: Vatican City is 0.49 km², not 0. */
+const areaFormat = (value: number) => (value < 10 ? decimalFormat : numberFormat).format(value)
+const compactFormat = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 
 export async function fetchPlaceDetails(
   wikidataId: string,
@@ -177,10 +188,14 @@ export async function fetchPlaceDetails(
   // Figures.
   const figure = (property: string) => {
     const claim = best(entity, property)[0]
-    return claim ? { amount: Number(quantity(claim).amount), year: yearOf(claim) } : undefined
+    return claim ? { amount: Number(quantity(claim).amount), unit: unitOf(quantity(claim)), year: yearOf(claim) } : undefined
   }
+  /** An amount of money with its currency sign, or undefined in a currency we don't know. */
+  const money = (figure: { amount: number; unit: string } | undefined, format: Intl.NumberFormat) =>
+    figure && CURRENCIES[figure.unit] && `${CURRENCIES[figure.unit]}${format.format(figure.amount)}`
   const population = figure('P1082')
-  const area = figure('P2046')
+  const areaFigure = figure('P2046')
+  const squareKm = areaFigure && areaFigure.amount * (SQUARE_KM[areaFigure.unit] ?? 0)
   const gdp = figure('P2131')
   const gdpPerPerson = figure('P2132')
   const hdi = figure('P1081')
@@ -188,7 +203,7 @@ export async function fetchPlaceDetails(
   // Some places list several founding dates (the US: 1776 independence, 1784 treaty ratified); use the earliest.
   const inception = best(entity, 'P571')
     .map((claim) => claim.mainsnak.datavalue?.value as Time)
-    .sort((a, b) => a.time.localeCompare(b.time))[0]
+    .sort((a, b) => signedYear(a) - signedYear(b) || a.time.localeCompare(b.time))[0]
 
   const facts = {
     capital: labels('P36')[0],
@@ -197,9 +212,11 @@ export async function fetchPlaceDetails(
       value: numberFormat.format(population.amount),
       year: population.year,
     },
-    area: area && { label: 'Area', value: `${numberFormat.format(Math.round(area.amount))} km²` },
-    density: population &&
-      area && { label: 'Density', value: `${numberFormat.format(Math.round(population.amount / area.amount))} per km²` },
+    area: squareKm ? { label: 'Area', value: `${areaFormat(squareKm)} km²` } : undefined,
+    density:
+      population && squareKm
+        ? { label: 'Density', value: `${areaFormat(population.amount / squareKm)} per km²` }
+        : undefined,
     // A long list means Wikidata is listing languages of outlying territories (the US has no
     // federal official language), which would mislead in a summary.
     languages: labels('P37').length <= 3 ? labels('P37') : [],
@@ -229,10 +246,8 @@ export async function fetchPlaceDetails(
     facts.area,
     facts.density,
     stat('Capital', facts.capital),
-    kind === 'country' && gdp && stat('GDP', `US$${compactMoney.format(gdp.amount)}`, gdp.year),
-    kind === 'country' &&
-      gdpPerPerson &&
-      stat('GDP per person', `US$${numberFormat.format(Math.round(gdpPerPerson.amount))}`, gdpPerPerson.year),
+    kind === 'country' && stat('GDP', money(gdp, compactFormat), gdp?.year),
+    kind === 'country' && stat('GDP per person', money(gdpPerPerson, numberFormat), gdpPerPerson?.year),
     kind === 'country' && hdi && stat('Human Development Index', hdi.amount.toFixed(3), hdi.year),
     lifeExpectancy && stat('Life expectancy', `${Math.round(lifeExpectancy.amount)} years`, lifeExpectancy.year),
     stat('Currency', labels('P38')[0]),
@@ -253,7 +268,6 @@ export async function fetchPlaceDetails(
   const locatorFile = best(entity, 'P242')[0]
 
   return {
-    wikipediaTitle: title,
     wikipediaUrl: title ? `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(' ', '_'))}` : undefined,
     description: entity.descriptions?.en?.value,
     banner,
@@ -269,7 +283,6 @@ export async function fetchPlaceDetails(
     cuisine: article ? paragraphs(article.section('Cuisine'), 2) : [],
     neighbours: labels('P47'),
     highestPoint: facts.highestPoint,
-    languages: facts.languages,
     attractions: (attractions[wikidataId] ?? []).map(([id, name, image, visitors, year]) => ({
       id,
       name,
@@ -290,14 +303,23 @@ function summarizeTimeZones(zones: string[]): string {
   const zoneNames = zones.filter((zone) => !zone.startsWith('UTC'))
   const count = Math.max(offsets.length, zoneNames.length)
   if (offsets.length < 2) return `${count} time zones`
-  const utc = (offset: number) => `UTC${offset < 0 ? '−' : '+'}${String(Math.abs(offset)).padStart(2, '0')}:00`
+  const utc = (offset: number) => {
+    const hours = Math.floor(Math.abs(offset))
+    const minutes = (Math.abs(offset) - hours) * 60
+    return `UTC${offset < 0 ? '−' : '+'}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+  }
   return `${count} time zones, ${utc(Math.min(...offsets))} to ${utc(Math.max(...offsets))}`
 }
 
-function formatTime({ time, precision }: Time): string {
-  const year = Number.parseInt(time.slice(0, 5), 10)
+/** Wikidata times look like "+1776-07-04T00:00:00Z"; years BC start with "-". */
+const signedYear = ({ time }: Time) => Number.parseInt(time, 10)
+
+function formatTime(value: Time): string {
+  const { time, precision } = value
+  const year = signedYear(value)
+  if (year < 0) return `${-year} BC`
   // Precision 11 = day, 10 = month, 9 = year.
-  if (precision < 11) return String(Math.abs(year))
+  if (precision < 11) return String(year)
   const date = new Date(`${time.slice(1, 11)}T00:00:00Z`)
   return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
 }

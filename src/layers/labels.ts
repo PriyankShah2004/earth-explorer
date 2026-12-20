@@ -49,7 +49,7 @@ const STYLES = {
 }
 const scratchWindow = new Cartesian2()
 
-export function truncateLabel(name: string, max = MAX_LABEL_LENGTH) {
+function truncateLabel(name: string, max = MAX_LABEL_LENGTH) {
   return name.length > max ? `${name.slice(0, max - 1).trimEnd()}…` : name
 }
 
@@ -185,7 +185,11 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
   const requestStates = () =>
     (statesLoaded ??= loadStates()
       .then(addPlaces)
-      .catch((error) => console.error('Could not load state names', error)))
+      .catch((error) => {
+        console.error('Could not load state names', error)
+        // Try again at the next camera move or click.
+        statesLoaded = undefined
+      }))
   const loadStatesWhenClose = () => {
     if (viewer.camera.positionCartographic.height <= STATES_PRELOAD_HEIGHT) void requestStates()
   }

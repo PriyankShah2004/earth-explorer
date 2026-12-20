@@ -35,7 +35,7 @@ export async function addBorders(viewer: Viewer) {
   const { scene } = viewer
   viewer.creditDisplay.addStaticCredit(new Credit('Borders and place names: Natural Earth'))
 
-  const countryLines = await loadBorderLines('data/countries.json')
+  const countryLines = await loadBorderLines('/data/countries.json')
   if (viewer.isDestroyed()) return
   for (const primitive of countryPrimitives(countryLines)) scene.primitives.add(primitive)
   scene.requestRender()
@@ -53,7 +53,7 @@ export async function addBorders(viewer: Viewer) {
     }
     if (statesRequested || height > STATES_PRELOAD_HEIGHT) return
     statesRequested = true
-    loadBorderLines('data/states.json')
+    loadBorderLines('/data/states.json')
       .then(async (lines) => {
         // Add the lines in small batches, each one only after the previous batch is ready, so the
         // work of uploading them to the GPU is spread over many frames instead of one long pause.
@@ -70,7 +70,11 @@ export async function addBorders(viewer: Viewer) {
         }
         scene.requestRender()
       })
-      .catch((error) => console.error('Could not load state borders', error))
+      .catch((error) => {
+        console.error('Could not load state borders', error)
+        // Nothing drawn yet: try again at the next camera move.
+        if (!states.length) statesRequested = false
+      })
   }
 
   viewer.camera.percentageChanged = 0.05

@@ -34,6 +34,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - Country and state names are larger and drawn as smooth, crisp text instead of pixelated
   graphics, so they stay easy to read on large monitors and Windows screens.
 - State and province borders are a little thicker, so they are easier to see.
+- Areas are right for about 35 states and provinces that were shown far too large or too small, and
+  very small places show a decimal (Vatican City was "0 km²").
+- GDP uses the right currency sign for Germany (€) and Canada (CA$), instead of US$.
+- Founding dates before the year 1 say "BC", and time zone ranges with half hours read correctly.
+- If state borders or names fail to load, zooming or clicking tries again instead of leaving them out.
+- A place's details no longer load forever on a stuck connection; you get a "Try again" button.
+- On phones, the version number no longer covers the map credits.
 
 ## [0.2.0] - 2026-12-07
 

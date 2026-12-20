@@ -3,24 +3,30 @@
  * answers from its cache in one request; if that fails (e.g. under `npm run dev`, which has no
  * Worker), gathers them straight from Wikidata and Wikipedia in the browser instead.
  */
+import { fetchJson } from '../fetchJson'
 import { fetchPlaceDetails, type AttractionsFile, type PlaceDetails, type PlaceKind } from './details-source'
 
 export type { Attraction, Fact, PlaceDetails, Photo, PlaceKind } from './details-source'
 
+/** Longer than the Worker allows its own requests, so this only covers a stuck connection. */
+const WORKER_TIMEOUT_MS = 25_000
+
 const cache = new Map<string, Promise<PlaceDetails>>()
 
 export function loadPlaceDetails(wikidataId: string, kind: PlaceKind): Promise<PlaceDetails> {
-  let details = cache.get(wikidataId)
+  // A few places are both, e.g. a territory that Natural Earth also lists as a state.
+  const key = `${kind}:${wikidataId}`
+  let details = cache.get(key)
   if (!details) {
     details = fromWorker(wikidataId, kind).catch(() => inBrowser(wikidataId, kind))
-    details.catch(() => cache.delete(wikidataId))
-    cache.set(wikidataId, details)
+    details.catch(() => cache.delete(key))
+    cache.set(key, details)
   }
   return details
 }
 
 async function fromWorker(wikidataId: string, kind: PlaceKind): Promise<PlaceDetails> {
-  const response = await fetch(`/api/place/${wikidataId}?kind=${kind}`)
+  const response = await fetch(`/api/place/${wikidataId}?kind=${kind}`, { signal: AbortSignal.timeout(WORKER_TIMEOUT_MS) })
   // Without the Worker the request falls through to the app's index.html.
   if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) {
     throw new Error(`Place API unavailable (${response.status})`)
@@ -31,8 +37,10 @@ async function fromWorker(wikidataId: string, kind: PlaceKind): Promise<PlaceDet
 let attractions: Promise<AttractionsFile> | undefined
 
 async function inBrowser(wikidataId: string, kind: PlaceKind): Promise<PlaceDetails> {
-  attractions ??= fetch('data/attractions.json')
-    .then((response) => (response.ok ? (response.json() as Promise<AttractionsFile>) : {}))
-    .catch(() => ({}))
+  attractions ??= fetchJson<AttractionsFile>('/data/attractions.json').catch(() => {
+    // Show the place without its attractions, and try the file again for the next one.
+    attractions = undefined
+    return {}
+  })
   return fetchPlaceDetails(wikidataId, kind, { attractions: await attractions })
 }

@@ -247,6 +247,13 @@ body,
   text-decoration: none;
 }
 
+/* On phones Cesium's credits span the full width, so sit above them. */
+@media (max-width: 600px) {
+  .version-badge {
+    bottom: 40px;
+  }
+}
+
 .version-badge:hover,
 .version-badge:focus-visible {
   color: #fff;
@@ -289,7 +296,7 @@ body,
   display: none;
 }
 
-/* Rich place details (preview): banner photo, flag, tabs. */
+/* Rich place details: banner photo, flag, tabs. */
 .sidebar.is-rich {
   width: min(420px, 100vw);
   padding: 0;
