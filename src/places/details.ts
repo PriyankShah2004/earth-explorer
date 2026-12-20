@@ -4,7 +4,7 @@
  * Worker), gathers them straight from Wikidata and Wikipedia in the browser instead.
  */
 import { fetchJson } from '../fetchJson'
-import { fetchPlaceDetails, type AttractionsFile, type PlaceDetails, type PlaceKind } from './details-source'
+import { DETAILS_FORMAT, fetchPlaceDetails, type AttractionsFile, type PlaceDetails, type PlaceKind } from './details-source'
 
 export type { Attraction, Fact, PlaceDetails, Photo, PlaceKind } from './details-source'
 
@@ -26,7 +26,7 @@ export function loadPlaceDetails(wikidataId: string, kind: PlaceKind): Promise<P
 }
 
 async function fromWorker(wikidataId: string, kind: PlaceKind): Promise<PlaceDetails> {
-  const response = await fetch(`/api/place/${wikidataId}?kind=${kind}`, { signal: AbortSignal.timeout(WORKER_TIMEOUT_MS) })
+  const response = await fetch(`/api/place/${wikidataId}?kind=${kind}&v=${DETAILS_FORMAT}`, { signal: AbortSignal.timeout(WORKER_TIMEOUT_MS) })
   // Without the Worker the request falls through to the app's index.html.
   if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) {
     throw new Error(`Place API unavailable (${response.status})`)

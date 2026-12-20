@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { useAccount } from '../account/useAccount'
+import type { useAccount } from '../account/useAccount'
+
+type AccountMenuProps = ReturnType<typeof useAccount> & {
+  savedCount: number
+  onShowSaved: () => void
+}
 
 /** Top-left corner: "Sign in with Google", or the signed-in person's picture with a small menu. */
-export function AccountMenu() {
-  const { account, error, signIn, signOut, deleteAccount } = useAccount()
+export function AccountMenu({ account, error, signIn, signOut, deleteAccount, savedCount, onShowSaved }: AccountMenuProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
@@ -31,7 +35,7 @@ export function AccountMenu() {
     action()
   }
   const confirmDelete = () => {
-    if (window.confirm('Delete your account? This cannot be undone.')) void deleteAccount()
+    if (window.confirm('Delete your account and your saved places? This cannot be undone.')) void deleteAccount()
   }
 
   return (
@@ -59,6 +63,9 @@ export function AccountMenu() {
         <div className="account-menu">
           <p className="account-name">{account.name}</p>
           {account.email && <p className="account-email">{account.email}</p>}
+          <button type="button" onClick={choose(onShowSaved)}>
+            Saved places ({savedCount})
+          </button>
           <button type="button" onClick={choose(() => void signOut())}>
             Sign out
           </button>

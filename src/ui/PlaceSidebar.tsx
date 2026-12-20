@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Place } from '../places/places'
 import { PlaceDetailsView } from './PlaceDetailsView'
+import { SaveButton } from './SaveButton'
 
 const numberFormat = new Intl.NumberFormat('en-US')
 
@@ -25,6 +26,12 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
   const header = place && (
     <header className="sidebar-header">
       <p className="sidebar-kicker">{kicker(place)}</p>
+      {wikidataId && (
+        <SaveButton
+          className="sidebar-save"
+          place={{ placeId: wikidataId, kind: place.kind, name: place.name, longitude: place.longitude, latitude: place.latitude }}
+        />
+      )}
       <button ref={closeRef} type="button" className="sidebar-close" onClick={onClose} aria-label="Close">
         ×
       </button>

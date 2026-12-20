@@ -23,6 +23,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   place in the past week.
 - Sign in with Google from the top-left corner. You can sign out or delete your account from the
   menu under your picture.
+- Save places with the ♡ button: any country, state or province, and the places listed under
+  "Known for". Saved places appear as pins on the globe and in "Saved places" in your account
+  menu, where you can jump back to one or remove it. They follow you to any device you sign in on,
+  and deleting your account deletes them too.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.

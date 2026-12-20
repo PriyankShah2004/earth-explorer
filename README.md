@@ -14,7 +14,7 @@ any country, state or province to learn about it.
 - State and province borders that appear once you zoom in
 - Click a name, or anywhere on land, to open that place's sidebar: photo, flag, key facts, history,
   geography, culture, and its most visited or famous places
-- Sign in with Google (the base for saving places, which is planned)
+- Sign in with Google to save places: they show as pins on the globe and follow you between devices
 - Always fully lit, always looking straight down: a clean, map-like view of a real globe
 - Loading screen, and a clear message if the imagery can't be reached
 
@@ -26,7 +26,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each release, and
 - [Cesium ion](https://cesium.com/platform/cesium-ion/) for imagery and terrain (free tier)
 - [Natural Earth](https://www.naturalearthdata.com/) border data, processed with [mapshaper](https://github.com/mbloch/mapshaper)
 - [Wikidata](https://www.wikidata.org) and [Wikipedia](https://en.wikipedia.org) for facts, text and photos
-- [Cloudflare Workers](https://workers.cloudflare.com) for hosting, the API and its cache
+- [Cloudflare Workers](https://workers.cloudflare.com) for hosting, the API and its cache, and D1 for saved places
 - [Firebase Authentication](https://firebase.google.com/products/auth) for Google sign-in
 - React, TypeScript and Vite
 

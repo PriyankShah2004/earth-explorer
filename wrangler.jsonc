@@ -12,6 +12,11 @@
   },
   // No id: Wrangler creates the namespace on the first deploy (and a local one for `wrangler dev`).
   "kv_namespaces": [{ "binding": "PLACE_CACHE" }],
+  // Saved places. Created on the first deploy like the KV namespace; the Worker creates its tables
+  // from migrations/ on first use (worker/database.ts).
+  "d1_databases": [{ "binding": "DB", "database_name": "earth-explorer" }],
+  // Lets the Worker import the migration files as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
   // Public, not a secret: the Firebase project whose sign-in tokens the Worker accepts.
   "vars": { "FIREBASE_PROJECT_ID": "earth-explorer-297d7" }
 }

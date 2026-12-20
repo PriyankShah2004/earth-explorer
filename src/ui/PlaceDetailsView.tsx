@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { loadPlaceDetails, type Fact, type PlaceDetails } from '../places/details'
 import type { Place } from '../places/places'
+import { SaveButton } from './SaveButton'
 
 type TabId = 'overview' | 'stats' | 'history' | 'geography' | 'culture' | 'known'
 
@@ -173,7 +174,7 @@ function TabContent({ tab, details }: { tab: TabId; details: PlaceDetails }) {
               </h3>
               <ul className="details-landmarks">
                 {details.attractions.map((site) => (
-                  <li key={site.id}>
+                  <li key={site.id} className="details-landmark">
                     <a
                       href={`https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/${site.id}`}
                       target="_blank"
@@ -187,6 +188,12 @@ function TabContent({ tab, details }: { tab: TabId; details: PlaceDetails }) {
                         </span>
                       )}
                     </a>
+                    {site.longitude !== undefined && site.latitude !== undefined && (
+                      <SaveButton
+                        className="details-landmark-save"
+                        place={{ placeId: site.id, kind: 'attraction', name: site.name, longitude: site.longitude, latitude: site.latitude }}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>

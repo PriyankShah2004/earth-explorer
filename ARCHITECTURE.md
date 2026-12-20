@@ -14,6 +14,7 @@ flowchart LR
     Static[Static files<br/>app + border and place data]
     Worker[Worker<br/>/api/*]
     KV[(Workers KV<br/>place details, one week)]
+    D1[(D1<br/>saved places)]
   end
   Ion[Cesium ion<br/>imagery + terrain]
   Wiki[Wikidata, Wikipedia,<br/>Wikimedia Commons]
@@ -25,13 +26,14 @@ flowchart LR
   UI -->|place details| Worker
   UI -->|sign in| Firebase
   Worker --> KV
+  Worker --> D1
   Worker -->|not cached yet| Wiki
   UI -.->|if the Worker fails| Wiki
 ```
 
-The site is mostly static files. The globe runs entirely in the browser. One small Worker does the
-two jobs a browser shouldn't: sharing cached place details between visitors, and checking who is
-signed in.
+The site is mostly static files. The globe runs entirely in the browser. One small Worker does
+what a browser can't: sharing cached place details between visitors, checking who is signed in,
+and storing each person's saved places.
 
 ## What happens when you click a place
 
@@ -45,6 +47,17 @@ signed in.
    Otherwise it makes 3 to 4 Wikimedia requests, stores the result, and answers (about 1 s).
 5. If the Worker can't answer, the browser makes the same Wikimedia requests itself.
 
+## What happens when you save a place
+
+1. The ♡ fills in at once (`src/account/savedPlaces.ts`), and a pin appears on the globe.
+2. The browser sends `PUT /api/saved/Q180402` with the place's kind, name and position, plus the
+   person's Firebase sign-in token.
+3. The Worker checks the token (`worker/auth.ts`) and takes the user ID from it, never from the
+   request, so nobody can read or change another person's places. It then writes one row to D1.
+4. If anything fails, the heart and pin go back and a short message explains.
+
+Signed out, the heart first opens Google sign-in, then saves once it's done.
+
 ## Where things live
 
 | Folder | What it does | Rule |
@@ -55,8 +68,9 @@ signed in.
 | `src/account/` | Google sign-in | Loaded about 2 s after the page |
 | `src/ui/` | Sidebar, account menu, overlays | Never touches Cesium; gets everything through props |
 | `worker/` | `/api/*` | Shares `src/places/details-source.ts` with the browser |
+| `migrations/` | The database tables, as SQL | Never edit one that has shipped; add a new file |
 | `scripts/` | Builds the files in `public/data/` | Run by hand; the results are committed |
-| `tests/` | Sign-in checks and figure formatting | Node's built-in test runner |
+| `tests/` | Sign-in checks, saved places, figure formatting | Node's built-in test runner; Node's SQLite stands in for D1 |
 
 ## Choices and reasons
 
@@ -122,8 +136,25 @@ handles them. It answers one question: who is this?
 `worker/auth.ts` checks the token's signature against Google's public keys, then its project, issuer
 and dates. `tests/auth.test.mjs` tries the ways of faking one.
 
-**Planned: saved places in Cloudflare D1, with plain SQL.** The data belongs next to the code that
-uses it, not in a second company's database. Two or three tables don't need an ORM.
+**Saved places live in Cloudflare D1, with plain SQL.** The data belongs next to the code that uses
+it, not in a second company's database. A few tables and short queries don't need an ORM; the
+tests run the real SQL against SQLite instead.
+
+**The Worker sets up its own tables.** The first request after a deploy runs any file in
+`migrations/` that hasn't run yet, and records it in `schema_migrations`. The usual tool,
+`wrangler d1 migrations apply`, would need an extra step in Cloudflare's deploy settings. The cost
+is that a migration must be safe to run twice, because two Worker instances may start together.
+
+**Saving shows at once.** The heart and pin change before the server answers, and change back if
+it fails. Waiting a fraction of a second on every click would make the button feel broken.
+
+**Each saved place keeps its own name and position.** The list and the pins draw without loading
+any place data, and a saved place still works if the data files change. Each person can save up
+to 500.
+
+**Deleting an account deletes its data first.** The browser asks the Worker to remove the saved
+places, then deletes the Firebase account. If the first step fails, the account stays, so the
+person can try again rather than leave data behind that nobody can reach.
 
 ## Security
 
@@ -139,6 +170,10 @@ Everything named `VITE_` ends up in the public JavaScript.
 - Text from Wikipedia and Wikidata is shown as plain text, never as HTML.
 - `public/_headers` stops other sites from framing the page and browsers from guessing file types.
 - API errors are logged on the server; visitors get a short message without internal details.
+- Saved-place requests are checked: Wikidata ID format, one of three kinds, name length, valid
+  coordinates, and size. All SQL uses bound parameters, never text pasted into the query.
+- The API uses a token header rather than cookies, so other sites can't make requests as a
+  signed-in visitor.
 
 **Not done yet:** a full Content Security Policy, which would limit where scripts can load from.
 Cesium and Google sign-in both need exceptions, so it needs careful testing first.
@@ -152,8 +187,10 @@ Cesium and Google sign-in both need exceptions, so it needs careful testing firs
 
 ## When you change something
 
-- **The shape or wording of place details, or `attractions.json`:** raise `CACHE_FORMAT` in
-  `worker/index.ts`, or visitors keep seeing the old version for up to a week.
+- **The shape or wording of place details, or `attractions.json`:** raise `DETAILS_FORMAT` in
+  `src/places/details-source.ts`, or visitors keep seeing the old version.
 - **Places or their IDs:** run `npm run build:places`, which also updates the Worker's list.
+- **The database:** add a new file to `migrations/` (`0002_…sql`), list it in `MIGRATIONS` in
+  `worker/index.ts`, and make it safe to run twice.
 - **A new environment variable:** add it to `.env.example`, `.env.local`, and Cloudflare's *Build*
   variables. Runtime variables don't reach the browser code.

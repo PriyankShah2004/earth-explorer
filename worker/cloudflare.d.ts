@@ -16,3 +16,23 @@ interface ExecutionContext {
   /** Keeps the Worker alive after the response is sent until the promise settles. */
   waitUntil(promise: Promise<unknown>): void
 }
+
+/** A D1 database (d1_databases in wrangler.jsonc): SQLite at Cloudflare. */
+interface D1Database {
+  prepare(query: string): D1PreparedStatement
+  /** Runs the statements as one transaction. */
+  batch(statements: D1PreparedStatement[]): Promise<unknown[]>
+}
+
+interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement
+  first<T>(): Promise<T | null>
+  all<T>(): Promise<{ results: T[] }>
+  run(): Promise<{ meta: { changes: number } }>
+}
+
+/** SQL files, imported as text (see "rules" in wrangler.jsonc). */
+declare module '*.sql' {
+  const sql: string
+  export default sql
+}

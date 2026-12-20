@@ -59,8 +59,24 @@ interface RawState {
   m: number
 }
 
-export async function loadCountries(): Promise<CountryPlace[]> {
-  const raw = await fetchJson<RawCountry[]>('/data/country-places.json')
+let countries: Promise<CountryPlace[]> | undefined
+let states: Promise<StatePlace[]> | undefined
+
+/** Every country and territory; loaded once and shared (the labels and saved places both use it). */
+export function loadCountries(): Promise<CountryPlace[]> {
+  countries ??= fetchJson<RawCountry[]>('/data/country-places.json').then(expandCountries)
+  countries.catch(() => (countries = undefined))
+  return countries
+}
+
+/** Every state and province; loaded once and shared. */
+export function loadStates(): Promise<StatePlace[]> {
+  states ??= fetchJson<RawState[]>('/data/state-places.json').then(expandStates)
+  states.catch(() => (states = undefined))
+  return states
+}
+
+function expandCountries(raw: RawCountry[]): CountryPlace[] {
   return raw.map((r) => ({
     kind: 'country',
     id: r.id,
@@ -78,8 +94,7 @@ export async function loadCountries(): Promise<CountryPlace[]> {
   }))
 }
 
-export async function loadStates(): Promise<StatePlace[]> {
-  const raw = await fetchJson<RawState[]>('/data/state-places.json')
+function expandStates(raw: RawState[]): StatePlace[] {
   return raw.map((r) => ({
     kind: 'state',
     id: r.id,

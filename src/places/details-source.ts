@@ -31,6 +31,8 @@ export interface Attraction {
   visitorsPerYear?: number
   /** Year of the visitor count, when Wikidata gives one. */
   year?: number
+  longitude?: number
+  latitude?: number
 }
 
 export interface PlaceDetails {
@@ -56,8 +58,20 @@ export interface PlaceDetails {
 
 export type PlaceKind = 'country' | 'state'
 
-/** public/data/attractions.json: place Wikidata ID → [ID, name, Commons image or null, visitors or null, year or null]. */
-export type AttractionsFile = Record<string, [string, string, string | null, number | null, number | null][]>
+/**
+ * Raise when PlaceDetails or attractions.json changes. It is part of the Worker's cache key and of
+ * the browser's request address, so neither keeps serving the old shape after a deploy.
+ */
+export const DETAILS_FORMAT = 5
+
+/**
+ * public/data/attractions.json: place Wikidata ID →
+ * [ID, name, Commons image or null, visitors or null, year or null, longitude or null, latitude or null].
+ */
+export type AttractionsFile = Record<
+  string,
+  [string, string, string | null, number | null, number | null, (number | null)?, (number | null)?][]
+>
 
 export interface SourceOptions {
   /** The most visited places for every place (public/data/attractions.json). */
@@ -283,12 +297,14 @@ export async function fetchPlaceDetails(
     cuisine: article ? paragraphs(article.section('Cuisine'), 2) : [],
     neighbours: labels('P47'),
     highestPoint: facts.highestPoint,
-    attractions: (attractions[wikidataId] ?? []).map(([id, name, image, visitors, year]) => ({
+    attractions: (attractions[wikidataId] ?? []).map(([id, name, image, visitors, year, longitude, latitude]) => ({
       id,
       name,
       imageUrl: image ? commonsUrl(image, 240) : undefined,
       visitorsPerYear: visitors ?? undefined,
       year: year ?? undefined,
+      longitude: longitude ?? undefined,
+      latitude: latitude ?? undefined,
     })),
   }
 }

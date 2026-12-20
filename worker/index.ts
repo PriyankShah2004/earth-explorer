@@ -9,14 +9,25 @@
  *
  * GET /api/me
  *   The signed-in user's ID, from the Firebase token in the Authorization header; 401 without one.
+ * DELETE /api/me
+ *   Removes everything stored for the signed-in user. The browser calls it just before deleting
+ *   the Firebase account.
+ *
+ * GET /api/saved, PUT /api/saved/:wikidataId, DELETE /api/saved/:wikidataId
+ *   The signed-in user's saved places (saved.ts), in D1.
  */
+import savedPlacesTable from '../migrations/0001_saved_places.sql'
 import { signedInUser } from './auth'
+import { migrated, type Migration } from './database'
+import { json, NO_SNIFF } from './http'
+import { deleteUserData, listSaved, savePlace, unsavePlace } from './saved'
 import placeIds from './place-ids.json'
-import { fetchPlaceDetails, type AttractionsFile, type PlaceKind } from '../src/places/details-source'
+import { DETAILS_FORMAT, fetchPlaceDetails, type AttractionsFile, type PlaceKind } from '../src/places/details-source'
 
 interface Env {
   ASSETS: Fetcher
   PLACE_CACHE: KVNamespace
+  DB: D1Database
   /** The Firebase project whose sign-ins are accepted; without it nobody counts as signed in. */
   FIREBASE_PROJECT_ID?: string
 }
@@ -24,9 +35,10 @@ interface Env {
 /** The Wikidata IDs of every country and state, written by scripts/build-places.mjs. */
 const knownIds = { country: new Set(placeIds.country), state: new Set(placeIds.state) }
 
+/** Every file in migrations/, oldest first. */
+const MIGRATIONS: Migration[] = [['0001_saved_places', savedPlacesTable]]
+
 const CACHE_SECONDS = 7 * 24 * 60 * 60
-/** Bump when PlaceDetails or attractions.json changes, so older cached copies are ignored. */
-const CACHE_FORMAT = 3
 /** Wikimedia asks servers to identify themselves with a way to reach the operator. */
 const WIKIMEDIA_HEADERS = { 'User-Agent': 'earth-explorer/1.0 (https://github.com/PriyankShah2004/earth-explorer)' }
 
@@ -34,6 +46,7 @@ export default {
   async fetch(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname === '/api/me') return me(request, env)
+    if (url.pathname === '/api/saved' || url.pathname.startsWith('/api/saved/')) return saved(request, env, url.pathname)
     const place = url.pathname.match(/^\/api\/place\/(Q[1-9]\d{0,11})$/)
     if (!place) return json({ error: 'Not found' }, 404)
     if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
@@ -46,15 +59,43 @@ export default {
   },
 }
 
-async function me(request: Request, env: Env): Promise<Response> {
-  if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
+function me(request: Request, env: Env): Promise<Response> {
+  if (request.method === 'GET') return asUser(request, env, async (userId) => json({ id: userId }))
+  if (request.method === 'DELETE') {
+    return asUser(request, env, async (userId) => deleteUserData(await migrated(env.DB, MIGRATIONS), userId))
+  }
+  return Promise.resolve(json({ error: 'Method not allowed' }, 405))
+}
+
+function saved(request: Request, env: Env, pathname: string): Promise<Response> {
+  const placeId = pathname.match(/^\/api\/saved(?:\/(Q[1-9]\d{0,11}))?$/)
+  if (!placeId) return Promise.resolve(json({ error: 'Not found' }, 404))
+  const id = placeId[1]
+  const allowed = id ? ['PUT', 'DELETE'] : ['GET']
+  if (!allowed.includes(request.method)) return Promise.resolve(json({ error: 'Method not allowed' }, 405))
+  return asUser(request, env, async (userId) => {
+    const db = await migrated(env.DB, MIGRATIONS)
+    if (!id) return listSaved(db, userId)
+    return request.method === 'PUT' ? savePlace(request, db, userId, id) : unsavePlace(db, userId, id)
+  })
+}
+
+/** Runs `handle` for the signed-in user, or answers 401 without a valid sign-in. */
+async function asUser(request: Request, env: Env, handle: (userId: string) => Promise<Response>): Promise<Response> {
+  let userId: string | undefined
   try {
-    const userId = await signedInUser(request, env.FIREBASE_PROJECT_ID)
-    return userId ? json({ id: userId }, 200) : json({ error: 'Not signed in' }, 401)
+    userId = await signedInUser(request, env.FIREBASE_PROJECT_ID)
   } catch (error) {
     // Google's signing keys couldn't be fetched: we can't tell, which isn't the same as signed out.
     console.error('Could not check the sign-in', error)
     return json({ error: 'Could not check the sign-in' }, 503)
+  }
+  if (!userId) return json({ error: 'Not signed in' }, 401)
+  try {
+    return await handle(userId)
+  } catch (error) {
+    console.error(`${request.method} ${new URL(request.url).pathname} failed`, error)
+    return json({ error: 'Something went wrong. Please try again.' }, 500)
   }
 }
 
@@ -65,7 +106,7 @@ async function placeDetails(
   env: Env,
   context: ExecutionContext,
 ): Promise<Response> {
-  const key = `place:${CACHE_FORMAT}:${kind}:${wikidataId}`
+  const key = `place:${DETAILS_FORMAT}:${kind}:${wikidataId}`
   const cached = await env.PLACE_CACHE.get(key).catch(() => null)
   if (cached) return jsonText(cached, 'HIT')
 
@@ -96,9 +137,6 @@ function loadAttractions(env: Env, request: Request): Promise<AttractionsFile> {
   return attractions
 }
 
-/** Browsers must treat a response as the type it says (static files get this from public/_headers). */
-const NO_SNIFF = { 'X-Content-Type-Options': 'nosniff' }
-
 function jsonText(body: string, cache: 'HIT' | 'MISS'): Response {
   return new Response(body, {
     headers: {
@@ -108,12 +146,5 @@ function jsonText(body: string, cache: 'HIT' | 'MISS'): Response {
       'X-Cache': cache,
       ...NO_SNIFF,
     },
-  })
-}
-
-function json(value: unknown, status: number): Response {
-  return new Response(JSON.stringify(value), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...NO_SNIFF },
   })
 }

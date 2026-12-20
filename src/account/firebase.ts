@@ -29,6 +29,8 @@ const auth = initializeAuth(app, {
 })
 
 export interface Account {
+  /** Firebase's user ID, the same one the Worker gets from the sign-in token. */
+  id: string
   name: string
   email?: string
   photoUrl?: string
@@ -39,6 +41,7 @@ export function watchAccount(onChange: (account: Account | null) => void): () =>
   return onAuthStateChanged(auth, (user) =>
     onChange(
       user && {
+        id: user.uid,
         name: user.displayName ?? user.email ?? 'Your account',
         email: user.email ?? undefined,
         photoUrl: user.photoURL ?? undefined,
@@ -53,10 +56,22 @@ export async function signIn(): Promise<void> {
 
 export const signOut = () => firebaseSignOut(auth)
 
-/** Permanently removes the account. Firebase wants a fresh sign-in first, so this asks for one. */
+/** Proof of who is signed in, for our Worker. Firebase renews it before it expires. */
+export const idToken = async (): Promise<string | undefined> => auth.currentUser?.getIdToken()
+
+/**
+ * Permanently removes the account and everything saved with it. Firebase wants a fresh sign-in
+ * first, so this asks for one. Saved data goes first: if that fails, the account stays, so the
+ * person can try again rather than leave data behind that nobody can reach.
+ */
 export async function deleteAccount(): Promise<void> {
   const user = auth.currentUser
   if (!user) return
   await reauthenticateWithPopup(user, new GoogleAuthProvider())
+  const response = await fetch('/api/me', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+  })
+  if (!response.ok) throw new Error(`Could not delete saved places (${response.status})`)
   await deleteUser(user)
 }
