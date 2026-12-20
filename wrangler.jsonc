@@ -11,5 +11,7 @@
     "run_worker_first": ["/api/*"]
   },
   // No id: Wrangler creates the namespace on the first deploy (and a local one for `wrangler dev`).
-  "kv_namespaces": [{ "binding": "PLACE_CACHE" }]
+  "kv_namespaces": [{ "binding": "PLACE_CACHE" }],
+  // Public, not a secret: the Firebase project whose sign-in tokens the Worker accepts.
+  "vars": { "FIREBASE_PROJECT_ID": "earth-explorer-297d7" }
 }
