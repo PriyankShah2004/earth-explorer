@@ -21,6 +21,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - Countries without visitor numbers show their most famous places under "Known for" instead.
 - Place details load in one quick step and open almost instantly once anyone has viewed that
   place in the past week.
+- Sign in with Google from the top-left corner. You can sign out or delete your account from the
+  menu under your picture.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.

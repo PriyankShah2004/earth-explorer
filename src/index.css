@@ -500,3 +500,97 @@ body,
   color: inherit;
 }
 
+
+/* Account: sign-in button or avatar with a menu, top-left (the sidebar opens on the right). */
+.account {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 5;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  color: #e8ebf2;
+}
+
+.account button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.account-sign-in {
+  padding: 0.55rem 0.95rem;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  background: rgb(13 17 26 / 85%);
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid rgb(255 255 255 / 45%);
+  border-radius: 50%;
+  background: #2b3550;
+}
+
+.account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-sign-in:hover,
+.account-sign-in:focus-visible,
+.account-avatar:hover,
+.account-avatar:focus-visible {
+  border-color: #ffd75e;
+}
+
+.account-menu,
+.account-error {
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 2rem));
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 0.75rem;
+  background: rgb(13 17 26 / 95%);
+  font-size: 0.9rem;
+}
+
+.account-menu p {
+  margin: 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.account-name {
+  font-weight: 600;
+}
+
+.account-email {
+  color: #a3abba;
+}
+
+.account-menu button {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  text-align: left;
+}
+
+.account-menu button:hover,
+.account-menu button:focus-visible {
+  background: rgb(255 255 255 / 10%);
+}
+
+.account-menu .is-danger,
+.account-error {
+  color: #ff9d94;
+}

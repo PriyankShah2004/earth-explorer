@@ -6,12 +6,18 @@
  *   The sidebar's details for a place, gathered from Wikidata and Wikipedia in one response and
  *   kept in Workers KV for a week, so most opens skip the 4-5 Wikimedia requests entirely.
  *   KV rather than the Cache API, because the Cache API does nothing on workers.dev addresses.
+ *
+ * GET /api/me
+ *   The signed-in user's ID, from the Firebase token in the Authorization header; 401 without one.
  */
+import { signedInUser } from './auth'
 import { fetchPlaceDetails, type AttractionsFile, type PlaceKind } from '../src/places/details-source'
 
 interface Env {
   ASSETS: Fetcher
   PLACE_CACHE: KVNamespace
+  /** The Firebase project whose sign-ins are accepted; without it nobody counts as signed in. */
+  FIREBASE_PROJECT_ID?: string
 }
 
 const CACHE_SECONDS = 7 * 24 * 60 * 60
@@ -23,6 +29,7 @@ const WIKIMEDIA_HEADERS = { 'User-Agent': 'earth-explorer/1.0 (https://github.co
 export default {
   async fetch(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
+    if (url.pathname === '/api/me') return me(request, env)
     const place = url.pathname.match(/^\/api\/place\/(Q[1-9]\d{0,11})$/)
     if (!place) return json({ error: 'Not found' }, 404)
     if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
@@ -30,6 +37,12 @@ export default {
     if (kind !== 'country' && kind !== 'state') return json({ error: 'kind must be country or state' }, 400)
     return placeDetails(place[1], kind, request, env, context)
   },
+}
+
+async function me(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
+  const userId = await signedInUser(request, env.FIREBASE_PROJECT_ID)
+  return userId ? json({ id: userId }, 200) : json({ error: 'Not signed in' }, 401)
 }
 
 async function placeDetails(
