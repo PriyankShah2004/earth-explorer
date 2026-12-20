@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   Overview, Stats, History, Geography, Culture and "Known for" (the most visited places, with
   yearly visitor numbers, and food), with text from Wikipedia and facts from Wikidata. Tabs with
   nothing to show are left out, so smaller places have fewer.
+- Countries without visitor numbers show their most famous places under "Known for" instead.
 - Place details load in one quick step and open almost instantly once anyone has viewed that
   place in the past week.
 - A loading screen while the Earth loads, instead of a blank black page.

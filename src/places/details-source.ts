@@ -27,7 +27,8 @@ export interface Attraction {
   id: string
   name: string
   imageUrl?: string
-  visitorsPerYear: number
+  /** Missing when the place is listed for being famous, in countries without visitor counts. */
+  visitorsPerYear?: number
   /** Year of the visitor count, when Wikidata gives one. */
   year?: number
 }
@@ -51,14 +52,14 @@ export interface PlaceDetails {
   neighbours: string[]
   highestPoint?: string
   languages: string[]
-  /** Most visited first. */
+  /** Most visited first, or most famous first where there are no visitor counts. */
   attractions: Attraction[]
 }
 
 export type PlaceKind = 'country' | 'state'
 
-/** public/data/attractions.json: place Wikidata ID → [ID, name, Commons image or null, visitors, year or null]. */
-export type AttractionsFile = Record<string, [string, string, string | null, number, number | null][]>
+/** public/data/attractions.json: place Wikidata ID → [ID, name, Commons image or null, visitors or null, year or null]. */
+export type AttractionsFile = Record<string, [string, string, string | null, number | null, number | null][]>
 
 export interface SourceOptions {
   /** The most visited places for every place (public/data/attractions.json). */
@@ -273,7 +274,7 @@ export async function fetchPlaceDetails(
       id,
       name,
       imageUrl: image ? commonsUrl(image, 240) : undefined,
-      visitorsPerYear: visitors,
+      visitorsPerYear: visitors ?? undefined,
       year: year ?? undefined,
     })),
   }

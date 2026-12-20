@@ -7,7 +7,11 @@
 // ("most visited places in Ohio?") at click time, but answers for the whole world in seconds.
 // Places get their country from Wikidata and their state from their coordinates, matched
 // against Natural Earth's state/province outlines.
+//
+// Countries with no visitor counts at all get their most famous places instead (see
+// famous-places.mjs); those entries have null where the visitor count would be.
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
+import { famousPlaces } from './famous-places.mjs'
 
 const OUT = 'public/data/attractions.json'
 const PER_PLACE = 12
@@ -81,6 +85,8 @@ const latest = new Map()
 for (const row of counts) {
   const id = qid(row.item.value)
   const visitors = Number(row.visitors.value)
+  // "Unknown value" statements come back as an identifier, not a number.
+  if (Number.isNaN(visitors)) continue
   const year = row.time ? Number.parseInt(row.time.value.slice(0, 4), 10) : undefined
   const current = latest.get(id)
   if (
@@ -128,6 +134,12 @@ for (const [place, list] of Object.entries(byPlace)) {
     .sort((a, b) => b[3] - a[3])
     .slice(0, PER_PLACE)
 }
+
+const uncounted = JSON.parse(readFileSync('public/data/country-places.json', 'utf8'))
+  .map((country) => country.w)
+  .filter((id) => id && !byPlace[id])
+console.log(`Finding famous places for ${uncounted.length} countries without visitor counts (a few minutes)…`)
+Object.assign(byPlace, await famousPlaces([...new Set(uncounted)], PER_PLACE))
 
 writeFileSync(OUT, JSON.stringify(byPlace))
 console.log(`${OUT}: ${Object.keys(byPlace).length} places, ${(statSync(OUT).size / 1024).toFixed(0)} KB`)

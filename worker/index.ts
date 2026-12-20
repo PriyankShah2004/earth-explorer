@@ -15,8 +15,8 @@ interface Env {
 }
 
 const CACHE_SECONDS = 7 * 24 * 60 * 60
-/** Bump when the shape of PlaceDetails changes, so cached copies in the old shape are ignored. */
-const CACHE_FORMAT = 1
+/** Bump when PlaceDetails or attractions.json changes, so older cached copies are ignored. */
+const CACHE_FORMAT = 2
 /** Wikimedia asks servers to identify themselves with a way to reach the operator. */
 const WIKIMEDIA_HEADERS = { 'User-Agent': 'earth-explorer/1.0 (https://github.com/PriyankShah2004/earth-explorer)' }
 

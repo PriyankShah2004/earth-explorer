@@ -168,7 +168,9 @@ function TabContent({ tab, details }: { tab: TabId; details: PlaceDetails }) {
         <>
           {details.attractions.length > 0 && (
             <>
-              <h3 className="details-heading">Most visited places</h3>
+              <h3 className="details-heading">
+                {details.attractions[0].visitorsPerYear ? 'Most visited places' : 'Famous places'}
+              </h3>
               <ul className="details-landmarks">
                 {details.attractions.map((site) => (
                   <li key={site.id}>
@@ -179,9 +181,11 @@ function TabContent({ tab, details }: { tab: TabId; details: PlaceDetails }) {
                     >
                       {site.imageUrl ? <img src={site.imageUrl} alt="" loading="lazy" /> : <span className="details-noimage" />}
                       <span className="details-landmark-name">{site.name}</span>
-                      <span className="details-landmark-visitors">
-                        {formatVisitors(site.visitorsPerYear)} visitors a year{site.year && ` (${site.year})`}
-                      </span>
+                      {site.visitorsPerYear && (
+                        <span className="details-landmark-visitors">
+                          {formatVisitors(site.visitorsPerYear)} visitors a year{site.year && ` (${site.year})`}
+                        </span>
+                      )}
                     </a>
                   </li>
                 ))}
