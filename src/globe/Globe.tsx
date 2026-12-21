@@ -2,6 +2,7 @@ import { Cartesian3, Ion, Math as CesiumMath, PerspectiveFrustum, type Viewer } 
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { useEffect, useRef, useState } from 'react'
 import { addBorders } from '../layers/borders'
+import { addHighlight, type Highlight } from '../layers/highlight'
 import { addPlaceLabels, type PlaceLabels } from '../layers/labels'
 import { addPins, type Pin, type PinLayer } from '../layers/pins'
 import type { Place } from '../places/places'
@@ -41,7 +42,7 @@ function cameraSpot(viewer: Viewer, { longitude, latitude, height, covered }: Fo
 }
 
 interface GlobeProps {
-  /** The place whose label is highlighted. */
+  /** The open place: its land and its label are highlighted. */
   selectedPlace: Place | null
   /** Called when a label is clicked, or with `null` when empty globe is clicked. */
   onSelectPlace: (place: Place | null) => void
@@ -57,6 +58,7 @@ interface GlobeProps {
 export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const labelsRef = useRef<PlaceLabels>(null)
+  const highlightRef = useRef<Highlight>(null)
   const viewerRef = useRef<Viewer>(null)
   const pinsRef = useRef<PinLayer>(null)
   const latestPins = useRef(pins)
@@ -85,6 +87,8 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps)
       return
     }
     addBorders(viewer).catch((error) => console.error('Could not load borders', error))
+    const highlight = addHighlight(viewer)
+    highlightRef.current = highlight
     const labels = addPlaceLabels(viewer, (place) => onSelectRef.current(place))
     labelsRef.current = labels
     const pinLayer = addPins(viewer)
@@ -95,8 +99,10 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps)
 
     return () => {
       labelsRef.current = null
+      highlightRef.current = null
       pinsRef.current = null
       viewerRef.current = null
+      highlight.destroy()
       pinLayer.destroy()
       labels.destroy()
       viewer.destroy()
@@ -105,6 +111,7 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps)
 
   useEffect(() => {
     labelsRef.current?.highlight(selectedPlace)
+    highlightRef.current?.show(selectedPlace)
   }, [selectedPlace])
 
   useEffect(() => {

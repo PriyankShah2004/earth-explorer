@@ -35,6 +35,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - City and town names, each with a dot on the spot, appear as you zoom in: the biggest cities
   first, smaller towns further down. National capitals have a ringed dot. City names can't be
   clicked yet; clicking one opens the state or country it's in.
+- The country, state or province you have open is highlighted on the globe, with a glowing yellow
+  edge and a light tint. Up close only the edge stays, so the imagery is clear.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.

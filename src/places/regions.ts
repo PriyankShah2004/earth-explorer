@@ -1,4 +1,5 @@
-import { loadShapes } from '../layers/topojson'
+import { loadShapes, type Shape, type ShapeFile } from '../layers/topojson'
+import type { Place } from './places'
 
 /** What lies under a point on the globe: its country, and its state/province when it has one. */
 export interface Region {
@@ -8,6 +9,7 @@ export interface Region {
 
 interface IndexedShape {
   region: Region
+  shape: Shape
   rings: number[][]
   /** Bounding box, to skip most shapes without testing their outlines. */
   west: number
@@ -16,12 +18,20 @@ interface IndexedShape {
   north: number
 }
 
-let shapesPromise: Promise<IndexedShape[]> | undefined
+interface Regions {
+  indexed: IndexedShape[]
+  outline: ShapeFile['outline']
+}
+
+let regionsPromise: Promise<Regions> | undefined
 
 /** Starts loading the state/province outlines (about 0.5 MB compressed), if not already. */
-export function preloadRegions(): Promise<IndexedShape[]> {
-  shapesPromise ??= loadShapes('/data/state-shapes.json').then((shapes) =>
-    shapes.map(({ properties, rings }) => {
+export function preloadRegions(): Promise<Regions> {
+  regionsPromise ??= loadShapes('/data/state-shapes.json').then(({ shapes, outline }) => ({
+    outline,
+    indexed: shapes.map((shape) => {
+      const { properties } = shape
+      const rings = shape.polygons.flat()
       let [west, south, east, north] = [180, 90, -180, -90]
       for (const ring of rings) {
         for (let i = 0; i < ring.length; i += 2) {
@@ -31,21 +41,60 @@ export function preloadRegions(): Promise<IndexedShape[]> {
           north = Math.max(north, ring[i + 1])
         }
       }
-      return { region: { countryId: properties.c, stateId: properties.s || undefined }, rings, west, south, east, north }
+      const region = { countryId: properties.c, stateId: properties.s || undefined }
+      return { region, shape, rings, west, south, east, north }
     }),
-  )
-  shapesPromise.catch(() => (shapesPromise = undefined))
-  return shapesPromise
+  }))
+  regionsPromise.catch(() => (regionsPromise = undefined))
+  return regionsPromise
+}
+
+/** The land a place covers, for drawing it on the globe. */
+export interface RegionArea {
+  /** Each polygon is an outer ring then any holes; rings are flat [lon, lat, …] lists in degrees. */
+  polygons: number[][][]
+  /** The place's outer edge, without the state borders inside a country. */
+  outline: number[][]
+}
+
+/** The land a country or state covers, or undefined for the few places without an outline. */
+export async function areaOf(place: Place): Promise<RegionArea | undefined> {
+  const { indexed, outline } = await preloadRegions()
+  const shapes = indexed
+    .filter(({ region }) => (place.kind === 'country' ? region.countryId : region.stateId) === place.id)
+    .map(({ shape }) => shape)
+  if (!shapes.length) return undefined
+  return { polygons: shapes.flatMap((shape) => shape.polygons), outline: outline(shapes).flatMap(withoutMapEdges) }
+}
+
+/**
+ * Cuts out the stretches that only exist because a flat map has edges: along the 180° meridian,
+ * where Russia and Fiji are split in two, and around the South Pole.
+ */
+function withoutMapEdges(line: number[]): number[][] {
+  const pieces: number[][] = []
+  let piece = line.slice(0, 2)
+  for (let i = 2; i < line.length; i += 2) {
+    const [fromX, fromY, x, y] = line.slice(i - 2, i + 2)
+    const alongEdge = (Math.abs(fromX) > 179.99 && Math.abs(x) > 179.99) || (fromY < -89.9 && y < -89.9)
+    if (alongEdge) {
+      if (piece.length > 2) pieces.push(piece)
+      piece = []
+    }
+    piece.push(x, y)
+  }
+  if (piece.length > 2) pieces.push(piece)
+  return pieces
 }
 
 /** The country and state/province at a longitude/latitude, or undefined over the sea. */
 export async function regionAt(longitude: number, latitude: number): Promise<Region | undefined> {
-  const shapes = await preloadRegions()
+  const { indexed } = await preloadRegions()
   // Some outlines overlap a smaller one inside them (Rome's region covers Vatican City), so the
   // smallest match wins.
   let best: IndexedShape | undefined
   let bestArea = Infinity
-  for (const shape of shapes) {
+  for (const shape of indexed) {
     if (longitude < shape.west || longitude > shape.east || latitude < shape.south || latitude > shape.north) continue
     const area = (shape.east - shape.west) * (shape.north - shape.south)
     if (area < bestArea && contains(shape.rings, longitude, latitude)) {

@@ -1,9 +1,9 @@
 import { fetchJson } from '../fetchJson'
 
 /**
- * Minimal TopoJSON reader for the line files made by scripts/build-borders.mjs.
- * Returns each border as one long polyline: TopoJSON splits lines into many small arcs wherever
- * lines meet, and drawing ~45,000 arcs separately is what made the state borders slow to appear.
+ * Minimal TopoJSON reader for the files made by scripts/build-borders.mjs and build-places.mjs.
+ * Border files come back with each border as one long polyline: TopoJSON splits lines into many
+ * small arcs wherever lines meet, and drawing ~45,000 arcs separately is what made the state borders slow to appear.
  */
 
 interface Topology {
@@ -33,12 +33,7 @@ function decodeLines(topology: Topology): BorderLine[] {
   const [scaleX, scaleY] = topology.transform.scale
   const [translateX, translateY] = topology.transform.translate
 
-  // Arcs are delta-encoded integers; turn them into absolute integer points.
-  const arcs: Point[][] = topology.arcs.map((arc) => {
-    let x = 0
-    let y = 0
-    return arc.map(([dx, dy]) => [(x += dx), (y += dy)] as Point)
-  })
+  const arcs = topology.arcs.map(absolutePoints)
 
   // Group arc ids by whether their line is disputed; each arc is stored once in the topology.
   const groups = { normal: new Set<number>(), disputed: new Set<number>() }
@@ -106,10 +101,19 @@ function chainArcs(ids: number[], arcs: Point[][]): Point[][] {
   return lines
 }
 
-/** A polygon feature: its properties and its rings, each a flat [lon, lat, lon, lat, …] list. */
+/** A polygon feature: its properties and polygons, each an outer ring then any holes. */
 export interface Shape {
   properties: Record<string, string>
-  rings: number[][]
+  /** Rings are flat [lon, lat, lon, lat, …] lists. */
+  polygons: number[][][]
+  /** Which of the file's shared arcs the shape is made of. */
+  arcs: number[]
+}
+
+export interface ShapeFile {
+  shapes: Shape[]
+  /** The outer edge of some shapes taken together: borders they share with each other are left out. */
+  outline(shapes: Shape[]): number[][]
 }
 
 type TopoPolygon =
@@ -118,24 +122,16 @@ type TopoPolygon =
   | { type: null; properties: Record<string, string> }
 
 /** Reads a TopoJSON file of polygons, like public/data/state-shapes.json. */
-export async function loadShapes(url: string): Promise<Shape[]> {
+export async function loadShapes(url: string): Promise<ShapeFile> {
   const topology = await fetchJson<
     Omit<Topology, 'objects'> & { objects: Record<string, { geometries: TopoPolygon[] }> }
   >(url)
   const [scaleX, scaleY] = topology.transform.scale
   const [translateX, translateY] = topology.transform.translate
 
-  // Absolute lon/lat for every arc, decoded once.
-  const arcs = topology.arcs.map((arc) => {
-    let x = 0
-    let y = 0
-    const out = new Array<number>(arc.length * 2)
-    arc.forEach(([dx, dy], i) => {
-      out[i * 2] = (x += dx) * scaleX + translateX
-      out[i * 2 + 1] = (y += dy) * scaleY + translateY
-    })
-    return out
-  })
+  const points = topology.arcs.map(absolutePoints)
+  const toDegrees = (line: Point[]) => line.flatMap(([x, y]) => [x * scaleX + translateX, y * scaleY + translateY])
+  const arcs = points.map(toDegrees)
 
   // A ring is its arcs joined end to end; a negative index (~i) means arc i reversed.
   const ring = (ids: number[]) => {
@@ -154,10 +150,31 @@ export async function loadShapes(url: string): Promise<Shape[]> {
     for (const geometry of object.geometries) {
       if (geometry.type === null) continue
       const polygons = geometry.type === 'Polygon' ? [geometry.arcs] : geometry.arcs
-      shapes.push({ properties: geometry.properties, rings: polygons.flatMap((polygon) => polygon.map(ring)) })
+      shapes.push({
+        properties: geometry.properties,
+        polygons: polygons.map((polygon) => polygon.map(ring)),
+        arcs: polygons.flat(2).map((id) => (id < 0 ? ~id : id)),
+      })
     }
   }
-  return shapes
+
+  return {
+    shapes,
+    outline(shapes) {
+      // Neighbours share the arc between them, so an arc used only once is on the outer edge.
+      const uses = new Map<number, number>()
+      for (const { arcs } of shapes) for (const id of arcs) uses.set(id, (uses.get(id) ?? 0) + 1)
+      const outer = [...uses].filter(([, count]) => count === 1).map(([id]) => id)
+      return chainArcs(outer, points).map(toDegrees)
+    },
+  }
+}
+
+/** Arcs are stored as steps from point to point; this turns one into absolute integer points. */
+function absolutePoints(arc: [number, number][]): Point[] {
+  let x = 0
+  let y = 0
+  return arc.map(([dx, dy]) => [(x += dx), (y += dy)])
 }
 
 function reversePoints(flat: number[]): number[] {

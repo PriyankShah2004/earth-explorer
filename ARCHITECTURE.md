@@ -111,6 +111,12 @@ names start at 4,500 km and city names at 3,000 km, so zooming in shows countrie
 including part of the US–Mexico border. A sea-level line can look slightly off beside high
 mountains, but it is always complete.
 
+**The open place is highlighted using the click outlines.** `highlight.ts` draws from
+`state-shapes.json`, already loaded to find what was clicked, so it needs no extra download. A
+country is its states put together: an outline two of them share is an inside border and is left
+out. These outlines are simplified more than the border lines, so far zoomed in the yellow edge can
+run slightly beside the border. From far away the edge is thinner, or it would fill in fjords.
+
 ### The data
 
 **Borders and names are prepared ahead of time.** Natural Earth's files are large, so `scripts/`
