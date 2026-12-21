@@ -22,20 +22,25 @@ const MAX_LABEL_LENGTH = 20
  * height (not distance to each label) means names across the whole screen appear together.
  */
 const LABEL_HEIGHT_SCALE = 2.4e8
+/** State names start a little higher than Natural Earth suggests, so they lead the cities in. */
+const STATE_HEIGHT_SCALE = 3.6e8
 /** Cities use web-map zoom levels, which run on a different scale from the region levels. */
 const CITY_HEIGHT_SCALE = 1.2e8
 const maxHeight = (place: Labeled) => {
   if (place.kind === 'city') return Math.min(CITY_HEIGHT_SCALE / 2 ** place.minLabel, CITY_LABELS_MAX_HEIGHT)
-  const height = LABEL_HEIGHT_SCALE / 2 ** place.minLabel
   // State labels never show before state borders do.
-  return place.kind === 'state' ? Math.min(height, STATES_MAX_HEIGHT) : height
+  if (place.kind === 'state') return Math.min(STATE_HEIGHT_SCALE / 2 ** place.minLabel, STATES_MAX_HEIGHT)
+  return LABEL_HEIGHT_SCALE / 2 ** place.minLabel
 }
 
 /** Everything with a name on the globe. Only countries and states can be clicked. */
 type Labeled = Place | City
 
-/** No city names above this camera height (meters); the largest cities show from here down. */
-const CITY_LABELS_MAX_HEIGHT = 6_000_000
+/**
+ * No city names above this camera height (meters); the largest cities show from here down. Kept
+ * below STATES_MAX_HEIGHT, so zooming in shows countries, then states, then cities.
+ */
+const CITY_LABELS_MAX_HEIGHT = 3_000_000
 /**
  * Which names win when a city's and a state's overlap: cities at or below this Natural Earth level
  * (about 250, e.g. Chicago, Boston) always; every city once the camera is below CITIES_FIRST_HEIGHT,

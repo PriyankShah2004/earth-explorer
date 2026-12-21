@@ -104,7 +104,8 @@ ordinary monitors and on Windows. HTML text is as sharp as the rest of the page.
 working out positions and overlaps ourselves (`labels.ts`). When names would overlap, the more
 important one wins: countries, then about 250 major cities, then states, then other cities.
 Closer than 1,000 km, every city outranks state names, since you're looking at cities by then.
-Saved and searched pins claim their space first, so no name hides under one.
+Saved and searched pins claim their space first, so no name hides under one. State borders and
+names start at 4,500 km and city names at 3,000 km, so zooming in shows countries, states, cities.
 
 **Borders are plain lines at sea level.** Cesium's terrain-following lines dropped whole sections,
 including part of the US–Mexico border. A sea-level line can look slightly off beside high

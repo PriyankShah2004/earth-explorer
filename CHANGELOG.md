@@ -40,6 +40,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - The app version in the bottom-right corner. Click it to see what changed in each release.
 
 ### Fixed
+- State and province borders and names appear a little earlier as you zoom in, and before the
+  first city names instead of after them.
 - Names on the globe no longer hide underneath the pins of saved or searched places.
 - A place opened from search or your saved places is centered in the part of the screen you can
   see, beside the sidebar (or above it on phones), instead of behind it.

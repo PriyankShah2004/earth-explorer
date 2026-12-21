@@ -11,7 +11,7 @@ import { SavedPlacesPanel } from './ui/SavedPlacesPanel'
 import { SearchBox } from './ui/SearchBox'
 import { VersionBadge } from './ui/VersionBadge'
 
-/** How high the camera goes when opening a place: state borders show below 3,000 km. */
+/** How high the camera goes when opening a place: state borders show below 4,500 km. */
 const FOCUS_HEIGHT: Record<SavedKind | SearchKind, number> = {
   country: 6_000_000,
   state: 1_500_000,

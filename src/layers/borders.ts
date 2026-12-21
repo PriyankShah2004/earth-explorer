@@ -15,7 +15,7 @@ import {
 import { loadBorderLines, type BorderLine } from './topojson'
 
 /** Below this camera height (meters), state/province borders and labels are shown. */
-export const STATES_MAX_HEIGHT = 3_000_000
+export const STATES_MAX_HEIGHT = 4_500_000
 /** Start loading state data a little before it's needed, so it's ready when you get there. */
 export const STATES_PRELOAD_HEIGHT = 2 * STATES_MAX_HEIGHT
 
