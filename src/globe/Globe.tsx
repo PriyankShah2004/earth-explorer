@@ -1,7 +1,7 @@
 import { Cartesian3, Ion, Math as CesiumMath, PerspectiveFrustum, type Viewer } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { useEffect, useRef, useState } from 'react'
-import { addBorders } from '../layers/borders'
+import { addBorders, type Borders } from '../layers/borders'
 import { addHighlight, type Highlight } from '../layers/highlight'
 import { addPlaceLabels, type PlaceLabels } from '../layers/labels'
 import { addPins, type Pin, type PinLayer } from '../layers/pins'
@@ -49,16 +49,20 @@ interface GlobeProps {
   /** Saved places, drawn as pins. */
   pins: Pin[]
   focus: Focus | null
+  /** Whether country and state/province borders are drawn. */
+  bordersShown: boolean
 }
 
 /**
  * Thin React wrapper around the Cesium Viewer.
  * React owns the container element; everything inside it belongs to Cesium.
  */
-export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps) {
+export function Globe({ selectedPlace, onSelectPlace, pins, focus, bordersShown }: GlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const labelsRef = useRef<PlaceLabels>(null)
   const highlightRef = useRef<Highlight>(null)
+  const bordersRef = useRef<Borders>(null)
+  const latestBordersShown = useRef(bordersShown)
   const viewerRef = useRef<Viewer>(null)
   const pinsRef = useRef<PinLayer>(null)
   const latestPins = useRef(pins)
@@ -86,7 +90,9 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps)
       setStatus('error')
       return
     }
-    addBorders(viewer).catch((error) => console.error('Could not load borders', error))
+    const borders = addBorders(viewer)
+    borders.setShown(latestBordersShown.current)
+    bordersRef.current = borders
     const highlight = addHighlight(viewer)
     highlightRef.current = highlight
     const labels = addPlaceLabels(viewer, (place) => onSelectRef.current(place))
@@ -100,6 +106,7 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps)
     return () => {
       labelsRef.current = null
       highlightRef.current = null
+      bordersRef.current = null
       pinsRef.current = null
       viewerRef.current = null
       highlight.destroy()
@@ -113,6 +120,11 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps)
     labelsRef.current?.highlight(selectedPlace)
     highlightRef.current?.show(selectedPlace)
   }, [selectedPlace])
+
+  useEffect(() => {
+    latestBordersShown.current = bordersShown
+    bordersRef.current?.setShown(bordersShown)
+  }, [bordersShown])
 
   useEffect(() => {
     latestPins.current = pins

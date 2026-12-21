@@ -24,6 +24,11 @@ const COUNTRY_WIDTH = 1.6
 const STATE_COLOR = Color.WHITE.withAlpha(0.6)
 const STATE_WIDTH = 2
 
+export interface Borders {
+  /** Shows or hides every border line. Hidden borders still load, so showing them is instant. */
+  setShown(shown: boolean): void
+}
+
 /**
  * Draws country borders, and state/province borders once the camera is close enough.
  *
@@ -31,25 +36,40 @@ const STATE_WIDTH = 2
  * dropped whole sections (e.g. the Rio Grande stretch of the US–Mexico border). They still draw
  * over mountains because the globe does not depth-test against terrain (Cesium's default).
  */
-export async function addBorders(viewer: Viewer) {
+export function addBorders(viewer: Viewer): Borders {
   const { scene } = viewer
   viewer.creditDisplay.addStaticCredit(new Credit('Borders and place names: Natural Earth'))
 
-  const countryLines = await loadBorderLines('/data/countries.json')
-  if (viewer.isDestroyed()) return
-  for (const primitive of countryPrimitives(countryLines)) scene.primitives.add(primitive)
-  scene.requestRender()
-
+  /** Whether borders are switched on at all. */
+  let shown = true
+  /** Whether the camera is close enough for state borders. */
+  let statesInRange = false
+  const countries: Primitive[] = []
   const states: Primitive[] = []
-  let statesShown = false
+  const apply = () => {
+    for (const primitive of countries) primitive.show = shown
+    for (const primitive of states) primitive.show = shown && statesInRange
+    scene.requestRender()
+  }
+
+  loadBorderLines('/data/countries.json')
+    .then((lines) => {
+      if (viewer.isDestroyed()) return
+      for (const primitive of countryPrimitives(lines)) {
+        primitive.show = shown
+        countries.push(scene.primitives.add(primitive) as Primitive)
+      }
+      scene.requestRender()
+    })
+    .catch((error) => console.error('Could not load borders', error))
+
   let statesRequested = false
   const update = () => {
     const height = viewer.camera.positionCartographic.height
-    const show = height < STATES_MAX_HEIGHT
-    if (show !== statesShown) {
-      statesShown = show
-      for (const primitive of states) primitive.show = show
-      scene.requestRender()
+    const inRange = height < STATES_MAX_HEIGHT
+    if (inRange !== statesInRange) {
+      statesInRange = inRange
+      apply()
     }
     if (statesRequested || height > STATES_PRELOAD_HEIGHT) return
     statesRequested = true
@@ -60,7 +80,7 @@ export async function addBorders(viewer: Viewer) {
         for (const chunk of chunkLines(lines)) {
           if (viewer.isDestroyed()) return
           const primitive = scene.primitives.add(statePrimitive(chunk)) as Primitive
-          primitive.show = statesShown
+          primitive.show = shown && statesInRange
           states.push(primitive)
           while (!primitive.ready) {
             if (viewer.isDestroyed()) return
@@ -80,6 +100,14 @@ export async function addBorders(viewer: Viewer) {
   viewer.camera.percentageChanged = 0.05
   viewer.camera.changed.addEventListener(update)
   update()
+
+  return {
+    setShown(next) {
+      if (next === shown || viewer.isDestroyed()) return
+      shown = next
+      apply()
+    },
+  }
 }
 
 /**

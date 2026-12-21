@@ -109,7 +109,8 @@ names start at 4,500 km and city names at 3,000 km, so zooming in shows countrie
 
 **Borders are plain lines at sea level.** Cesium's terrain-following lines dropped whole sections,
 including part of the US–Mexico border. A sea-level line can look slightly off beside high
-mountains, but it is always complete.
+mountains, but it is always complete. The Borders button only hides the lines: they stay loaded,
+so turning them back on is instant. The choice is kept in the browser's `localStorage`.
 
 **The open place is highlighted using the click outlines.** `highlight.ts` draws from
 `state-shapes.json`, already loaded to find what was clicked, so it needs no extra download. A
