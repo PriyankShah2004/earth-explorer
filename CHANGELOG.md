@@ -27,11 +27,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   "Known for". Saved places appear as pins on the globe and in "Saved places" in your account
   menu, where you can jump back to one or remove it. They follow you to any device you sign in on,
   and deleting your account deletes them too.
+- Search for any place by name in the top-left corner: a country like "Italy", a landmark like
+  "Leaning Tower of Pisa", or a natural wonder like "Grand Canyon". Suggestions appear as you
+  type, each with a short description, so similarly named places are easy to tell apart. Pick one
+  and the globe flies there, marks the spot with a yellow pin, and opens its country, state or
+  province.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.
 
 ### Fixed
+- A place opened from search or your saved places is centered in the part of the screen you can
+  see, beside the sidebar (or above it on phones), instead of behind it.
 - Zooming in to state level no longer pauses for a second or so while borders and names load.
 - All state and province names in view appear together, instead of the ones near the edge of the
   screen (like West Virginia) showing up later.

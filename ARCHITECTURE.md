@@ -7,7 +7,7 @@ How Earth Explorer is put together, and why. For running it, see [README.md](REA
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI[React UI<br/>sidebar, account menu]
+    UI[React UI<br/>sidebar, search, account menu]
     Globe[Globe<br/>CesiumJS]
   end
   subgraph Cloudflare
@@ -23,7 +23,7 @@ flowchart LR
   UI <-->|props| Globe
   Globe --> Ion
   Globe --> Static
-  UI -->|place details| Worker
+  UI -->|place details, search| Worker
   UI -->|sign in| Firebase
   Worker --> KV
   Worker --> D1
@@ -33,7 +33,8 @@ flowchart LR
 
 The site is mostly static files. The globe runs entirely in the browser. One small Worker does
 what a browser can't: sharing cached place details between visitors, checking who is signed in,
-and storing each person's saved places.
+and storing each person's saved places. It also answers searches, so the search provider can
+change later (or need a secret key) without touching the browser code.
 
 ## What happens when you click a place
 
@@ -46,6 +47,17 @@ and storing each person's saved places.
 4. The Worker answers from KV if anyone opened that place in the past week (about 0.15 s).
    Otherwise it makes 3 to 4 Wikimedia requests, stores the result, and answers (about 1 s).
 5. If the Worker can't answer, the browser makes the same Wikimedia requests itself.
+
+## What happens when you search
+
+1. `src/ui/SearchBox.tsx` waits until typing pauses for 0.25 s, then asks `/api/search?q=…`.
+2. The Worker (`worker/search.ts`, logic in `src/places/search-source.ts`) makes two Wikidata
+   requests: the autocomplete search, then the coordinates and fame (number of Wikipedia articles)
+   of every match. It drops matches with no location (books, films, teams), puts exact names first,
+   and tags countries and states that are on our globe.
+3. Picking a result flies the camera there. A country or state opens its own sidebar; any other
+   place gets a yellow pin and opens the state or country it's in (`src/places/lookup.ts`).
+4. If the Worker can't answer, the browser asks Wikidata directly.
 
 ## What happens when you save a place
 
@@ -67,7 +79,7 @@ Signed out, the heart first opens Google sign-in, then saves once it's done.
 | `src/places/` | Place data: names, outlines, sidebar details | No Cesium, no React |
 | `src/account/` | Google sign-in | Loaded about 2 s after the page |
 | `src/ui/` | Sidebar, account menu, overlays | Never touches Cesium; gets everything through props |
-| `worker/` | `/api/*` | Shares `src/places/details-source.ts` with the browser |
+| `worker/` | `/api/*` | Shares `details-source.ts` and `search-source.ts` in `src/places/` with the browser |
 | `migrations/` | The database tables, as SQL | Never edit one that has shipped; add a new file |
 | `scripts/` | Builds the files in `public/data/` | Run by hand; the results are committed |
 | `tests/` | Sign-in checks, saved places, figure formatting | Node's built-in test runner; Node's SQLite stands in for D1 |
@@ -127,6 +139,12 @@ Worker has. So the site survives a Worker problem, and `npm run dev` works witho
 **The Worker only answers for places on the globe.** `worker/place-ids.json` lists them. Otherwise
 anyone could request millions of unrelated Wikidata items and use up the free daily cache writes.
 
+**Search is not cached in KV.** Typing produces many different queries, and KV's free daily writes
+are better spent on place details. Browsers keep each answer for a day, and Wikidata's search is
+built for this kind of use. Search uses Wikidata rather than a map service because its IDs are the
+ones the sidebar and saved places already use, and it needs no key. It misses small local places
+(a café, a local trail); those would come from an OpenStreetMap-based service later.
+
 ### Accounts
 
 **Firebase for sign-in only.** Passwords and Google's sign-in flow are easy to get wrong, so Firebase
@@ -180,7 +198,12 @@ Cesium and Google sign-in both need exceptions, so it needs careful testing firs
 
 ## Known limits
 
-- On a wide screen, a selected place can end up partly behind the sidebar; on a phone, behind the sheet.
+- Places opened from search or saved places are centered beside the sidebar, but a place clicked
+  on the globe can still end up partly behind it.
+- Search finds places Wikidata knows with a location: landmarks, cities, parks, natural features.
+  Small local businesses and trails are often missing. A searched country is always viewed from
+  6,000 km, which is far for very small ones such as Vatican City.
+- Pin names can cover place names on the globe.
 - States and provinces without visitor numbers have no attractions list.
 - Cesium ion's free plan is for non-commercial use and has monthly limits.
 - The first visitor to open a place each week waits about a second.

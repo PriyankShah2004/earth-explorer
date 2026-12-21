@@ -5,6 +5,8 @@ export interface Pin {
   name: string
   longitude: number
   latitude: number
+  /** The place last searched for, drawn apart from saved places. */
+  found?: boolean
 }
 
 export interface PinLayer {
@@ -42,7 +44,7 @@ export function addPins(viewer: Viewer): PinLayer {
       if (viewer.isDestroyed()) return
       items = pins.map((pin) => {
         const element = document.createElement('div')
-        element.className = 'globe-pin'
+        element.className = pin.found ? 'globe-pin is-found' : 'globe-pin'
         element.hidden = true
         const name = document.createElement('span')
         name.className = 'globe-pin-name'

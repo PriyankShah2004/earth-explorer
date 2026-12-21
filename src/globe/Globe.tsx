@@ -1,4 +1,4 @@
-import { Cartesian3, Ion, type Viewer } from 'cesium'
+import { Cartesian3, Ion, Math as CesiumMath, PerspectiveFrustum, type Viewer } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { useEffect, useRef, useState } from 'react'
 import { addBorders } from '../layers/borders'
@@ -16,6 +16,28 @@ export interface Focus {
   latitude: number
   /** Camera height in meters. */
   height: number
+  /** Screen pixels covered on the right or along the bottom (the sidebar): the spot is centered in the rest. */
+  covered?: { right?: number; bottom?: number }
+}
+
+/**
+ * Where the camera goes so that the focus spot sits in the middle of the uncovered part of the
+ * screen. Moves the camera east (the spot then shows left of center) or south (the spot shows
+ * higher) by the distance half the covered pixels span at that height; flat-ground arithmetic,
+ * close enough at the heights we fly to.
+ */
+function cameraSpot(viewer: Viewer, { longitude, latitude, height, covered }: Focus): Cartesian3 {
+  const { frustum } = viewer.camera
+  const canvas = viewer.scene.canvas
+  if (!covered || !(frustum instanceof PerspectiveFrustum) || !canvas.clientWidth || !canvas.clientHeight) {
+    return Cartesian3.fromDegrees(longitude, latitude, height)
+  }
+  // Meters of ground per screen pixel, straight down from this height.
+  const perPixel = (2 * height * Math.tan((frustum.fovy ?? CesiumMath.PI_OVER_THREE) / 2)) / canvas.clientHeight
+  const metersPerDegree = 111_320
+  const east = (((covered.right ?? 0) / 2) * perPixel) / (metersPerDegree * Math.max(Math.cos(CesiumMath.toRadians(latitude)), 0.2))
+  const south = (((covered.bottom ?? 0) / 2) * perPixel) / metersPerDegree
+  return Cartesian3.fromDegrees(longitude + east, Math.max(latitude - south, -89), height)
 }
 
 interface GlobeProps {
@@ -93,7 +115,7 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps)
     const viewer = viewerRef.current
     if (!focus || !viewer || viewer.isDestroyed()) return
     viewer.camera.flyTo({
-      destination: Cartesian3.fromDegrees(focus.longitude, focus.latitude, focus.height),
+      destination: cameraSpot(viewer, focus),
       duration: 1.5,
     })
   }, [focus])

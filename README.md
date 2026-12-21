@@ -14,6 +14,7 @@ any country, state or province to learn about it.
 - State and province borders that appear once you zoom in
 - Click a name, or anywhere on land, to open that place's sidebar: photo, flag, key facts, history,
   geography, culture, and its most visited or famous places
+- Search any place by name (countries, cities, landmarks, parks, natural wonders) and fly there
 - Sign in with Google to save places: they show as pins on the globe and follow you between devices
 - Always fully lit, always looking straight down: a clean, map-like view of a real globe
 - Loading screen, and a clear message if the imagery can't be reached

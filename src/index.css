@@ -508,13 +508,111 @@ body,
 }
 
 
-/* Account: sign-in button or avatar with a menu, top-left (the sidebar opens on the right). */
-.account {
+/* Search and account, top-left (the sidebar opens on the right). */
+.top-bar {
   position: fixed;
   top: 1rem;
   left: 1rem;
   z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  max-width: calc(100vw - 2rem);
   font-family: system-ui, 'Segoe UI', sans-serif;
+}
+
+.search {
+  position: relative;
+  flex: 0 1 auto;
+  width: 22rem;
+  min-width: 9rem;
+}
+
+.search-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  background: rgb(13 17 26 / 85%);
+  color: #e8ebf2;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.search-input::placeholder {
+  color: #9aa3b4;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #ffd75e;
+  background: rgb(13 17 26 / 95%);
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  width: max(100%, 20rem);
+  max-width: calc(100vw - 2rem);
+  max-height: min(60vh, 26rem);
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 0.35rem;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 0.75rem;
+  background: rgb(13 17 26 / 96%);
+  color: #e8ebf2;
+}
+
+.search-results ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-results li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.search-results li.is-active {
+  background: rgb(255 255 255 / 9%);
+}
+
+.search-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.search-kind {
+  margin-left: 0.5rem;
+  color: #ffd75e;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.search-description {
+  color: #a3abba;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.search-note {
+  margin: 0.4rem 0.65rem;
+  color: #a3abba;
+  font-size: 0.9rem;
+}
+
+/* Account: sign-in button or avatar with a menu. */
+.account {
+  position: relative;
+  flex: none;
   color: #e8ebf2;
 }
 
@@ -753,6 +851,9 @@ body,
   border-radius: 50%;
   background: #ff6b81;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
+}
+.globe-pin.is-found::before {
+  background: #ffd75e;
 }
 .globe-pin[hidden] {
   display: none;

@@ -15,12 +15,16 @@
  *
  * GET /api/saved, PUT /api/saved/:wikidataId, DELETE /api/saved/:wikidataId
  *   The signed-in user's saved places (saved.ts), in D1.
+ *
+ * GET /api/search?q=…
+ *   Places matching a name, from Wikidata, for the search box (search.ts).
  */
 import savedPlacesTable from '../migrations/0001_saved_places.sql'
 import { signedInUser } from './auth'
 import { migrated, type Migration } from './database'
 import { json, NO_SNIFF } from './http'
 import { deleteUserData, listSaved, savePlace, unsavePlace } from './saved'
+import { searchResponse } from './search'
 import placeIds from './place-ids.json'
 import { DETAILS_FORMAT, fetchPlaceDetails, type AttractionsFile, type PlaceKind } from '../src/places/details-source'
 
@@ -47,6 +51,10 @@ export default {
     const url = new URL(request.url)
     if (url.pathname === '/api/me') return me(request, env)
     if (url.pathname === '/api/saved' || url.pathname.startsWith('/api/saved/')) return saved(request, env, url.pathname)
+    if (url.pathname === '/api/search') {
+      if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
+      return searchResponse(url, knownIds, WIKIMEDIA_HEADERS)
+    }
     const place = url.pathname.match(/^\/api\/place\/(Q[1-9]\d{0,11})$/)
     if (!place) return json({ error: 'Not found' }, 404)
     if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
