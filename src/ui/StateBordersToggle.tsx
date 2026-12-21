@@ -1,17 +1,17 @@
-interface BordersToggleProps {
+interface StateBordersToggleProps {
   shown: boolean
   onChange: (shown: boolean) => void
 }
 
-/** A switch that hides or shows country and state/province borders. */
-export function BordersToggle({ shown, onChange }: BordersToggleProps) {
+/** A switch that hides or shows state/province borders. Country borders always show. */
+export function StateBordersToggle({ shown, onChange }: StateBordersToggleProps) {
   return (
     <button
       type="button"
       className="borders-toggle"
-      aria-label="Borders"
+      aria-label="State borders"
       aria-pressed={shown}
-      title={shown ? 'Hide borders' : 'Show borders'}
+      title={shown ? 'Hide state and province borders' : 'Show state and province borders'}
       onClick={() => onChange(!shown)}
     >
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
@@ -24,7 +24,7 @@ export function BordersToggle({ shown, onChange }: BordersToggleProps) {
           strokeDasharray={shown ? undefined : '2 2'}
         />
       </svg>
-      <span>Borders</span>
+      <span>State borders</span>
     </button>
   )
 }

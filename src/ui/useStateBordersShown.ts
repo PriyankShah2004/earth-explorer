@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react'
 
-const STORAGE_KEY = 'bordersShown'
+const STORAGE_KEY = 'stateBordersShown'
 
-/** Whether borders are shown, remembered in this browser between visits. */
-export function useBordersShown(): [boolean, (shown: boolean) => void] {
+/** Whether state/province borders are shown, remembered in this browser between visits. */
+export function useStateBordersShown(): [boolean, (shown: boolean) => void] {
   const [shown, setShown] = useState(() => readStored())
   const update = useCallback((next: boolean) => {
     setShown(next)

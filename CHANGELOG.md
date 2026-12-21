@@ -37,8 +37,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   clicked yet; clicking one opens the state or country it's in.
 - The country, state or province you have open is highlighted on the globe, with a glowing yellow
   edge and a light tint. Up close only the edge stays, so the imagery is clear.
-- A "Borders" button under the sign-in button hides or shows all country, state and province
-  borders, for a clear view of the land. Your choice is remembered next time you visit.
+- A "State borders" button under the sign-in button hides or shows state and province borders,
+  for a cleaner view. Country borders always stay. Your choice is remembered next time you visit.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.

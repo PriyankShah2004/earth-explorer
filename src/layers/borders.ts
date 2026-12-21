@@ -25,8 +25,8 @@ const STATE_COLOR = Color.WHITE.withAlpha(0.6)
 const STATE_WIDTH = 2
 
 export interface Borders {
-  /** Shows or hides every border line. Hidden borders still load, so showing them is instant. */
-  setShown(shown: boolean): void
+  /** Shows or hides state/province borders; country borders always show. Hidden lines stay loaded. */
+  setStatesShown(shown: boolean): void
 }
 
 /**
@@ -40,25 +40,20 @@ export function addBorders(viewer: Viewer): Borders {
   const { scene } = viewer
   viewer.creditDisplay.addStaticCredit(new Credit('Borders and place names: Natural Earth'))
 
-  /** Whether borders are switched on at all. */
-  let shown = true
+  /** Whether state borders are switched on at all. */
+  let statesOn = true
   /** Whether the camera is close enough for state borders. */
   let statesInRange = false
-  const countries: Primitive[] = []
   const states: Primitive[] = []
   const apply = () => {
-    for (const primitive of countries) primitive.show = shown
-    for (const primitive of states) primitive.show = shown && statesInRange
+    for (const primitive of states) primitive.show = statesOn && statesInRange
     scene.requestRender()
   }
 
   loadBorderLines('/data/countries.json')
     .then((lines) => {
       if (viewer.isDestroyed()) return
-      for (const primitive of countryPrimitives(lines)) {
-        primitive.show = shown
-        countries.push(scene.primitives.add(primitive) as Primitive)
-      }
+      for (const primitive of countryPrimitives(lines)) scene.primitives.add(primitive)
       scene.requestRender()
     })
     .catch((error) => console.error('Could not load borders', error))
@@ -80,7 +75,7 @@ export function addBorders(viewer: Viewer): Borders {
         for (const chunk of chunkLines(lines)) {
           if (viewer.isDestroyed()) return
           const primitive = scene.primitives.add(statePrimitive(chunk)) as Primitive
-          primitive.show = shown && statesInRange
+          primitive.show = statesOn && statesInRange
           states.push(primitive)
           while (!primitive.ready) {
             if (viewer.isDestroyed()) return
@@ -102,9 +97,9 @@ export function addBorders(viewer: Viewer): Borders {
   update()
 
   return {
-    setShown(next) {
-      if (next === shown || viewer.isDestroyed()) return
-      shown = next
+    setStatesShown(next) {
+      if (next === statesOn || viewer.isDestroyed()) return
+      statesOn = next
       apply()
     },
   }

@@ -634,7 +634,7 @@ body,
   font-size: 0.9rem;
 }
 
-/* Borders on/off, under the account button: clear of the sidebar, and under the account menu. */
+/* State borders on/off, under the account button: clear of the sidebar, and under the account menu. */
 .borders-toggle {
   position: fixed;
   top: 4.25rem;

@@ -49,20 +49,20 @@ interface GlobeProps {
   /** Saved places, drawn as pins. */
   pins: Pin[]
   focus: Focus | null
-  /** Whether country and state/province borders are drawn. */
-  bordersShown: boolean
+  /** Whether state/province borders are drawn (country borders always are). */
+  stateBordersShown: boolean
 }
 
 /**
  * Thin React wrapper around the Cesium Viewer.
  * React owns the container element; everything inside it belongs to Cesium.
  */
-export function Globe({ selectedPlace, onSelectPlace, pins, focus, bordersShown }: GlobeProps) {
+export function Globe({ selectedPlace, onSelectPlace, pins, focus, stateBordersShown }: GlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const labelsRef = useRef<PlaceLabels>(null)
   const highlightRef = useRef<Highlight>(null)
   const bordersRef = useRef<Borders>(null)
-  const latestBordersShown = useRef(bordersShown)
+  const latestStateBordersShown = useRef(stateBordersShown)
   const viewerRef = useRef<Viewer>(null)
   const pinsRef = useRef<PinLayer>(null)
   const latestPins = useRef(pins)
@@ -91,7 +91,7 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus, bordersShown 
       return
     }
     const borders = addBorders(viewer)
-    borders.setShown(latestBordersShown.current)
+    borders.setStatesShown(latestStateBordersShown.current)
     bordersRef.current = borders
     const highlight = addHighlight(viewer)
     highlightRef.current = highlight
@@ -122,9 +122,9 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus, bordersShown 
   }, [selectedPlace])
 
   useEffect(() => {
-    latestBordersShown.current = bordersShown
-    bordersRef.current?.setShown(bordersShown)
-  }, [bordersShown])
+    latestStateBordersShown.current = stateBordersShown
+    bordersRef.current?.setStatesShown(stateBordersShown)
+  }, [stateBordersShown])
 
   useEffect(() => {
     latestPins.current = pins

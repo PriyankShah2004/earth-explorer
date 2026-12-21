@@ -6,11 +6,11 @@ import { placeToOpen } from './places/lookup'
 import type { Place } from './places/places'
 import type { SearchKind, SearchResult } from './places/search'
 import { AccountMenu } from './ui/AccountMenu'
-import { BordersToggle } from './ui/BordersToggle'
+import { StateBordersToggle } from './ui/StateBordersToggle'
 import { PlaceSidebar } from './ui/PlaceSidebar'
 import { SavedPlacesPanel } from './ui/SavedPlacesPanel'
 import { SearchBox } from './ui/SearchBox'
-import { useBordersShown } from './ui/useBordersShown'
+import { useStateBordersShown } from './ui/useStateBordersShown'
 import { VersionBadge } from './ui/VersionBadge'
 
 /** How high the camera goes when opening a place: state borders show below 4,500 km. */
@@ -32,7 +32,7 @@ export default function App() {
   const [focus, setFocus] = useState<Focus | null>(null)
   const [savedOpen, setSavedOpen] = useState(false)
   const [found, setFound] = useState<SearchResult | null>(null)
-  const [bordersShown, setBordersShown] = useBordersShown()
+  const [stateBordersShown, setStateBordersShown] = useStateBordersShown()
   const closeSidebar = useCallback(() => setSelectedPlace(null), [])
   const closeSaved = useCallback(() => setSavedOpen(false), [])
 
@@ -72,12 +72,12 @@ export default function App() {
 
   return (
     <SavedPlacesContext.Provider value={saved}>
-      <Globe selectedPlace={selectedPlace} onSelectPlace={setSelectedPlace} pins={pins} focus={focus} bordersShown={bordersShown} />
+      <Globe selectedPlace={selectedPlace} onSelectPlace={setSelectedPlace} pins={pins} focus={focus} stateBordersShown={stateBordersShown} />
       <div className="top-bar">
         <AccountMenu {...account} savedCount={saved.places.length} onShowSaved={() => setSavedOpen(true)} />
         <SearchBox onChoose={openFound} />
       </div>
-      <BordersToggle shown={bordersShown} onChange={setBordersShown} />
+      <StateBordersToggle shown={stateBordersShown} onChange={setStateBordersShown} />
       {savedOpen && account.account && <SavedPlacesPanel onOpen={openSaved} onClose={closeSaved} />}
       <VersionBadge />
       <PlaceSidebar place={selectedPlace} onClose={closeSidebar} />
