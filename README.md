@@ -12,6 +12,7 @@ any country, state or province to learn about it.
 - Spin by dragging; zoom with a scroll wheel, trackpad pinch or touch, from 40,000 km down to 1.5 km
 - Country borders everywhere, with disputed borders and lines of control drawn dashed
 - State and province borders that appear once you zoom in
+- About 7,300 city and town names, more appearing as you zoom in
 - Click a name, or anywhere on land, to open that place's sidebar: photo, flag, key facts, history,
   geography, culture, and its most visited or famous places
 - Search any place by name (countries, cities, landmarks, parks, natural wonders) and fly there

@@ -32,11 +32,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   type, each with a short description, so similarly named places are easy to tell apart. Pick one
   and the globe flies there, marks the spot with a yellow pin, and opens its country, state or
   province.
+- City and town names, each with a dot on the spot, appear as you zoom in: the biggest cities
+  first, smaller towns further down. National capitals have a ringed dot. City names can't be
+  clicked yet; clicking one opens the state or country it's in.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.
 
 ### Fixed
+- Names on the globe no longer hide underneath the pins of saved or searched places.
 - A place opened from search or your saved places is centered in the part of the screen you can
   see, beside the sidebar (or above it on phones), instead of behind it.
 - Zooming in to state level no longer pauses for a second or so while borders and names load.

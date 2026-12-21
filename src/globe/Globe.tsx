@@ -89,6 +89,7 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps)
     labelsRef.current = labels
     const pinLayer = addPins(viewer)
     pinLayer.set(latestPins.current)
+    labels.avoid(latestPins.current)
     pinsRef.current = pinLayer
     viewerRef.current = viewer
 
@@ -109,6 +110,7 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus }: GlobeProps)
   useEffect(() => {
     latestPins.current = pins
     pinsRef.current?.set(pins)
+    labelsRef.current?.avoid(pins)
   }, [pins])
 
   useEffect(() => {

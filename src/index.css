@@ -292,6 +292,31 @@ body,
   color: #ffd75e;
 }
 
+/* A city: a dot at the city itself (CITY_DOT_X in labels.ts), its name to the right. */
+.place-label.is-city {
+  padding-left: 14px;
+  color: #e6e9ef;
+}
+
+.place-label.is-city::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.7), 0 0 3px rgb(0 0 0 / 0.6);
+}
+
+/* A national capital: a ringed dot. */
+.place-label.is-city.is-capital::before {
+  background: #1a2233;
+  box-shadow: 0 0 0 2px #fff, 0 0 3px 2px rgb(0 0 0 / 0.6);
+}
+
 .place-label[hidden] {
   display: none;
 }

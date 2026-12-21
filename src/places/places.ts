@@ -107,3 +107,45 @@ function expandStates(raw: RawState[]): StatePlace[] {
     minLabel: r.m,
   }))
 }
+
+/** A city or town: labelled on the globe, not (yet) clickable. */
+export interface City {
+  kind: 'city'
+  name: string
+  /** Wikidata ID, for opening city details later. */
+  wikidataId?: string
+  /** A national capital. */
+  capital: boolean
+  longitude: number
+  latitude: number
+  /** Natural Earth's web-map zoom level from which it is labelled. */
+  minLabel: number
+}
+
+interface RawCity {
+  n: string
+  k?: 1
+  w?: string
+  x: number
+  y: number
+  m: number
+}
+
+let cities: Promise<City[]> | undefined
+
+/** Every city and town Natural Earth lists (about 7,300); loaded once, when first zoomed in. */
+export function loadCities(): Promise<City[]> {
+  cities ??= fetchJson<RawCity[]>('/data/city-places.json').then((raw) =>
+    raw.map((r) => ({
+      kind: 'city',
+      name: r.n,
+      wikidataId: r.w,
+      capital: r.k === 1,
+      longitude: r.x,
+      latitude: r.y,
+      minLabel: r.m,
+    })),
+  )
+  cities.catch(() => (cities = undefined))
+  return cities
+}

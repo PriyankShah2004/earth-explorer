@@ -1,4 +1,4 @@
-// Builds the place-name files the globe loads (labels and sidebar facts), from Natural Earth
+// Builds the place-name files the globe loads (labels, sidebar facts, cities), from Natural Earth
 // (public domain, naturalearthdata.com). Run with `npm run build:places`.
 // Raw downloads are cached in data/raw/ (gitignored); outputs in public/data/ are committed.
 //
@@ -79,6 +79,23 @@ write(
       m: s.min_label,
     })),
 )
+
+// Cities and towns, for labels only (for now). Natural Earth's MIN_ZOOM says from which web-map
+// zoom level each should be labelled, so big cities appear first as you zoom in.
+const cities = await readSource('ne_10m_populated_places')
+const cityPlaces = cities
+  .map((c) => ({
+    n: c.NAME_EN || c.NAME,
+    // National capitals get a marked dot.
+    k: c.ADM0CAP === 1 ? 1 : undefined,
+    w: clean(c.WIKIDATAID),
+    x: round(c.LONGITUDE),
+    y: round(c.LATITUDE),
+    m: c.MIN_ZOOM,
+  }))
+  // Most important first, so the file reads sensibly and ties favour bigger places.
+  .sort((a, b) => a.m - b.m)
+write('city-places.json', cityPlaces)
 
 // The IDs the Worker accepts (worker/index.ts): part of its code, not served to browsers.
 const ids = (features, key) => [...new Set(features.map((f) => f[key]).filter(Boolean))].sort()

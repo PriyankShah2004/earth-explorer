@@ -101,7 +101,10 @@ uses almost no battery. In return, code that changes the scene has to call `requ
 
 **Names are HTML, not Cesium labels.** Cesium draws text into a texture, which looked pixelated on
 ordinary monitors and on Windows. HTML text is as sharp as the rest of the page. We pay for that by
-working out positions and overlaps ourselves (`labels.ts`).
+working out positions and overlaps ourselves (`labels.ts`). When names would overlap, the more
+important one wins: countries, then about 250 major cities, then states, then other cities.
+Closer than 1,000 km, every city outranks state names, since you're looking at cities by then.
+Saved and searched pins claim their space first, so no name hides under one.
 
 **Borders are plain lines at sea level.** Cesium's terrain-following lines dropped whole sections,
 including part of the US–Mexico border. A sea-level line can look slightly off beside high
@@ -111,7 +114,10 @@ mountains, but it is always complete.
 
 **Borders and names are prepared ahead of time.** Natural Earth's files are large, so `scripts/`
 simplifies them and saves compact TopoJSON. The results are committed, so a build needs no
-downloads and can't break because another site is down. State files load only as you zoom in.
+downloads and can't break because another site is down. State files load only as you zoom in,
+and so does `city-places.json` (Natural Earth's populated places: about 7,300 cities and towns,
+150 KB compressed). Each city keeps its Wikidata ID, so city sidebars can come later without
+rebuilding the data.
 
 **Wikidata IDs tie everything together.** Each place keeps its Wikidata ID. The same ID finds its
 facts, article, photos and attractions, and will identify saved places. 257 of the 4,589 states and
@@ -203,7 +209,9 @@ Cesium and Google sign-in both need exceptions, so it needs careful testing firs
 - Search finds places Wikidata knows with a location: landmarks, cities, parks, natural features.
   Small local businesses and trails are often missing. A searched country is always viewed from
   6,000 km, which is far for very small ones such as Vatican City.
-- Pin names can cover place names on the globe.
+- City names aren't clickable yet. Natural Earth lists more towns in North America and Europe
+  than in Africa or Central Asia, and none smaller than a town.
+- Search only matches names, so "Mansfield" finds Mansfield, Ohio but "Mansfield Ohio" finds nothing.
 - States and provinces without visitor numbers have no attractions list.
 - Cesium ion's free plan is for non-commercial use and has monthly limits.
 - The first visitor to open a place each week waits about a second.
