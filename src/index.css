@@ -508,7 +508,7 @@ body,
 }
 
 
-/* Search and account, top-left (the sidebar opens on the right). */
+/* Account, then search, top-left (the sidebar opens on the right). */
 .top-bar {
   position: fixed;
   top: 1rem;
@@ -654,8 +654,13 @@ body,
   border-color: #ffd75e;
 }
 
+/* Floats below the avatar, so opening it doesn't push the search box aside. */
 .account-menu,
 .account-error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1;
   width: max-content;
   max-width: min(18rem, calc(100vw - 2rem));
   margin: 0.5rem 0 0;

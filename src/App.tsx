@@ -71,8 +71,8 @@ export default function App() {
     <SavedPlacesContext.Provider value={saved}>
       <Globe selectedPlace={selectedPlace} onSelectPlace={setSelectedPlace} pins={pins} focus={focus} />
       <div className="top-bar">
-        <SearchBox onChoose={openFound} />
         <AccountMenu {...account} savedCount={saved.places.length} onShowSaved={() => setSavedOpen(true)} />
+        <SearchBox onChoose={openFound} />
       </div>
       {savedOpen && account.account && <SavedPlacesPanel onOpen={openSaved} onClose={closeSaved} />}
       <VersionBadge />
