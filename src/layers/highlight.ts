@@ -13,15 +13,26 @@ import {
   PrimitiveCollection,
   type Viewer,
 } from 'cesium'
+import { areaOf } from '../places/areas'
 import type { Place } from '../places/places'
-import { areaOf, type RegionArea } from '../places/regions'
+import { boundsOf, type RegionArea } from '../places/regions'
 
 /** The yellow of the selected place's name. */
 const YELLOW = Color.fromCssColorString('#ffd75e')
 /** Light enough that the satellite imagery still reads clearly. */
 const FILL_COLOR = YELLOW.withAlpha(0.2)
-/** Below this camera height (meters) the tint would cover the whole screen, so only the edge stays. */
+/**
+ * Close in, the tint would cover the whole screen, so only the edge stays: below this camera height
+ * (meters), or for a small place such as a park, below about half its own size.
+ */
 const FILL_MIN_HEIGHT = 400_000
+const METERS_PER_DEGREE = 111_320
+function fillMinHeight({ polygons }: RegionArea): number {
+  const { south, north, west, east } = boundsOf(polygons.map(([outer]) => outer))
+  const narrowing = Math.cos((((south + north) / 2) * Math.PI) / 180)
+  const size = Math.max(north - south, (east - west) * narrowing) * METERS_PER_DEGREE
+  return Math.min(FILL_MIN_HEIGHT, size / 2)
+}
 /** The edge is a bright line with a soft, wide glow around it. */
 const EDGE = { width: 2.5, color: YELLOW }
 const GLOW = { width: 9, color: YELLOW.withAlpha(0.25) }
@@ -33,12 +44,12 @@ const FAR_HEIGHT = 4_000_000
 const FAR_EDGE = { width: 1.5, color: YELLOW.withAlpha(0.9) }
 
 export interface Highlight {
-  /** Highlights a country or state, or clears the highlight with `null`. */
+  /** Highlights a place that has an outline, or clears the highlight with `null`. */
   show(place: Place | null): void
   destroy(): void
 }
 
-/** Lights up the land of the open country or state: a faint tint inside a glowing edge. */
+/** Lights up the land of the open place: a faint tint inside a glowing edge. */
 export function addHighlight(viewer: Viewer): Highlight {
   const { scene } = viewer
   const layer = scene.primitives.add(new PrimitiveCollection()) as PrimitiveCollection
@@ -62,7 +73,7 @@ export function addHighlight(viewer: Viewer): Highlight {
     const outdated = () => current !== place || viewer.isDestroyed()
     if (!area || outdated()) return
     parts = [
-      { primitive: fill(area), from: FILL_MIN_HEIGHT, to: Infinity },
+      { primitive: fill(area), from: fillMinHeight(area), to: Infinity },
       { primitive: edgeLine(area, GLOW), from: 0, to: FAR_HEIGHT },
       { primitive: edgeLine(area, EDGE), from: 0, to: FAR_HEIGHT },
       { primitive: edgeLine(area, FAR_EDGE), from: FAR_HEIGHT, to: Infinity },

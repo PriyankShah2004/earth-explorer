@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "build:borders": "node scripts/build-borders.mjs",
     "build:places": "node scripts/build-places.mjs",
+    "build:areas": "node scripts/build-areas.mjs",
     "build:attractions": "node scripts/build-attractions.mjs"
   },
   "dependencies": {

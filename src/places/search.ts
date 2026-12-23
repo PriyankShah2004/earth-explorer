@@ -2,6 +2,7 @@
  * Search for the search box. Asks our Worker (worker/search.ts); if that fails (e.g. under
  * `npm run dev`, which has no Worker), asks Wikidata straight from the browser instead.
  */
+import { areaCenters } from './areas'
 import { loadCountries, loadStates } from './places'
 import { searchPlaces, type KnownPlaces, type SearchResult } from './search-source'
 
@@ -37,7 +38,8 @@ async function fromWorker(query: string): Promise<SearchResult[]> {
 let known: Promise<KnownPlaces> | undefined
 
 async function inBrowser(query: string): Promise<SearchResult[]> {
-  known ??= Promise.all([loadCountries(), loadStates()]).then(([countries, states]) => ({
+  known ??= Promise.all([loadCountries(), loadStates(), areaCenters()]).then(([countries, states, areaCenters]) => ({
+    areaCenters,
     country: new Set(countries.flatMap((place) => place.wikidataId ?? [])),
     state: new Set(states.flatMap((place) => place.wikidataId ?? [])),
   }))

@@ -30,8 +30,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - Search for any place by name in the top-left corner: a country like "Italy", a landmark like
   "Leaning Tower of Pisa", or a natural wonder like "Grand Canyon". Suggestions appear as you
   type, each with a short description, so similarly named places are easy to tell apart. Pick one
-  and the globe flies there, marks the spot with a yellow pin, and opens its country, state or
-  province.
+  and the globe flies there and marks the spot with a yellow pin.
 - City and town names, each with a dot on the spot, appear as you zoom in: the biggest cities
   first, smaller towns further down. National capitals have a ringed dot. City names can't be
   clicked yet; clicking one opens the state or country it's in.
@@ -39,11 +38,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   edge and a light tint. Up close only the edge stays, so the imagery is clear.
 - A "State borders" button under the sign-in button hides or shows state and province borders,
   for a cleaner view. Country borders always stay. Your choice is remembered next time you visit.
+- Mountain ranges, deserts, islands and other natural regions (like the Alps or the Sahara), and
+  US national parks (like Yosemite), are highlighted when you open them from search, and the view
+  zooms to fit all of them.
+- Every place you find with search now opens its own sidebar, with a photo, text and facts, instead
+  of the state or country it's in. You can save it with ♡ too, and reopen it from your saved places.
 - A loading screen while the Earth loads, instead of a blank black page.
 - A clear message with a "Try again" button if the Earth can't be loaded.
 - The app version in the bottom-right corner. Click it to see what changed in each release.
 
 ### Fixed
+- Opened places are centered properly beside the sidebar on computers, instead of slightly under it.
 - Long country and state names, like Bosnia and Herzegovina, are shown on two lines so they fit
   between their neighbours. Bosnia and Herzegovina's name now appears at about the same zoom as
   Croatia's and Serbia's, instead of only when zoomed far in.

@@ -6,7 +6,7 @@ import { SaveButton } from './SaveButton'
 const numberFormat = new Intl.NumberFormat('en-US')
 
 /**
- * Details for the clicked country or state. Places with a Wikidata ID (nearly all) get the rich
+ * Details for the open place. Places with a Wikidata ID (nearly all) get the rich
  * view with a photo and tabs; the few without one show the basic facts from Natural Earth.
  */
 export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose: () => void }) {
@@ -29,7 +29,7 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
       {wikidataId && (
         <SaveButton
           className="sidebar-save"
-          place={{ placeId: wikidataId, kind: place.kind, name: place.name, longitude: place.longitude, latitude: place.latitude }}
+          place={{ placeId: wikidataId, kind: place.kind === 'place' ? 'attraction' : place.kind, name: place.name, longitude: place.longitude, latitude: place.latitude }}
         />
       )}
       <button ref={closeRef} type="button" className="sidebar-close" onClick={onClose} aria-label="Close">
@@ -59,6 +59,7 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
 }
 
 function kicker(place: Place) {
+  if (place.kind === 'place') return place.label ?? ''
   if (place.kind === 'state') return `${place.type ?? 'Region'} · ${place.country}`
   if (place.territoryOf) return `Territory of ${place.territoryOf}`
   return place.continent ?? ''
@@ -73,7 +74,7 @@ function facts(place: Place) {
       const year = place.populationYear ? ` (${place.populationYear} est.)` : ' (est.)'
       rows.push([`Population${year}`, numberFormat.format(place.population)])
     }
-  } else {
+  } else if (place.kind === 'state') {
     rows.push(['Country', place.country])
     if (place.type) rows.push(['Type', place.type])
   }

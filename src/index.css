@@ -345,6 +345,11 @@ body,
   background: rgb(255 255 255 / 0.06);
 }
 
+/* An ordinary photo, for places without a Wikivoyage banner. */
+.details-banner.is-photo {
+  aspect-ratio: 2 / 1;
+}
+
 .details-body {
   padding: 1rem 1.5rem 1.5rem;
 }

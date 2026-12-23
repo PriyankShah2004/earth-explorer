@@ -48,8 +48,10 @@ export function PlaceDetailsView({ place, wikidataId, header }: { place: Place; 
   return (
     <>
       {header}
-      {/* Wikivoyage banners are 7:1 strips with the subject anywhere along them: shown whole. */}
-      {details?.banner && <img className="details-banner" src={details.banner.url} alt="" />}
+      {/* Wikivoyage banners are 7:1 strips with the subject anywhere along them: shown whole. Ordinary photos are cropped. */}
+      {details?.banner && (
+        <img className={`details-banner${details.bannerIsPhoto ? ' is-photo' : ''}`} src={details.banner.url} alt="" />
+      )}
 
       <div className="details-body">
         <div className="details-title">

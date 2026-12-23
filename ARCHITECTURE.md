@@ -56,7 +56,7 @@ change later (or need a secret key) without touching the browser code.
    of every match. It drops matches with no location (books, films, teams), puts exact names first,
    and tags countries and states that are on our globe.
 3. Picking a result flies the camera there. A country or state opens its own sidebar; any other
-   place gets a yellow pin and opens the state or country it's in (`src/places/lookup.ts`).
+   place gets a yellow pin and opens its own sidebar, with its outline lit up if it has one (`src/places/lookup.ts`).
 4. If the Worker can't answer, the browser asks Wikidata directly.
 
 ## What happens when you save a place
@@ -128,6 +128,16 @@ downloads and can't break because another site is down. State files load only as
 and so does `city-places.json` (Natural Earth's populated places: about 7,300 cities and towns,
 150 KB compressed). Each city keeps its Wikidata ID, so city sidebars can come later without
 rebuilding the data.
+
+**Natural regions and parks have their own outlines.** `scripts/build-areas.mjs` makes
+`area-shapes.json` from Natural Earth's regions and US parks: about 950 places, keyed by Wikidata ID
+and loaded when a place is first opened. The edges of regions like the Alps are approximate by
+nature. It also writes `worker/area-centers.json`, because Wikidata has no location for some of them
+(the Andes), and search would otherwise drop them. These places are saved as `attraction`, so the
+database didn't need to change. Their details come straight from Wikidata and Wikipedia in the
+browser, not through the Worker's cache: any place in Wikidata can be opened, and caching them all
+would use up the free plan's daily writes. Clicking the globe still opens countries and states only,
+since the Alps cross several of them.
 
 **Wikidata IDs tie everything together.** Each place keeps its Wikidata ID. The same ID finds its
 facts, article, photos and attractions, and will identify saved places. 257 of the 4,589 states and

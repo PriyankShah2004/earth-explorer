@@ -9,7 +9,7 @@ import {
   SceneTransforms,
   Viewer,
 } from 'cesium'
-import { loadCities, loadCountries, loadStates, type City, type Place } from '../places/places'
+import { loadCities, loadCountries, loadStates, type City, type Place, type CountryPlace, type StatePlace } from '../places/places'
 import { preloadRegions, regionAt } from '../places/regions'
 import { STATES_MAX_HEIGHT, STATES_PRELOAD_HEIGHT } from './borders'
 
@@ -41,7 +41,7 @@ const maxHeight = (place: Labeled) => {
 }
 
 /** Everything with a name on the globe. Only countries and states can be clicked. */
-type Labeled = Place | City
+type Labeled = CountryPlace | StatePlace | City
 
 /**
  * No city names above this camera height (meters); the largest cities show from here down. Kept

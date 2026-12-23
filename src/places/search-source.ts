@@ -19,7 +19,7 @@ export interface SearchResult {
   id: string
   name: string
   description?: string
-  /** A country or state on our globe opens its sidebar; any other place opens the region it's in. */
+  /** A country or state on our globe has its own names and borders; any other place gets a pin. */
   kind: SearchKind
   longitude: number
   latitude: number
@@ -35,10 +35,12 @@ const API = 'https://www.wikidata.org/w/api.php'
 /** Wikidata only answers other sites' pages with this set; harmless from a server. */
 const ANYONE = { origin: '*' }
 
-/** Wikidata IDs of the countries and states on our globe. */
+/** What we know ourselves, by Wikidata ID: the countries and states on our globe, and natural areas. */
 export interface KnownPlaces {
   country: Set<string>
   state: Set<string>
+  /** Centers [longitude, latitude] of natural areas: Wikidata has no location for many, such as the Andes. */
+  areaCenters: Record<string, [number, number] | undefined>
 }
 
 interface Candidate {
@@ -55,7 +57,7 @@ interface PagesResponse {
   }
 }
 
-/** The places matching `query`, best first. `known` tells which IDs are countries and states. */
+/** The places matching `query`, best first. `known` tells which IDs are on our globe already. */
 export async function searchPlaces(
   query: string,
   known: KnownPlaces,
@@ -91,7 +93,8 @@ export async function searchPlaces(
   const pages = await wikidata<PagesResponse>(where, headers)
   const located = new Map<string, { lat: number; lon: number; articles: number }>()
   for (const page of pages.query?.pages ?? []) {
-    const at = page.coordinates?.[0]
+    const center = known.areaCenters[page.title]
+    const at = page.coordinates?.[0] ?? (center && { lon: center[0], lat: center[1] })
     if (at) located.set(page.title, { ...at, articles: Number(page.pageprops?.['wb-sitelinks']) || 0 })
   }
 

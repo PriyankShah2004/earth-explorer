@@ -25,6 +25,7 @@ import { migrated, type Migration } from './database'
 import { json, NO_SNIFF } from './http'
 import { deleteUserData, listSaved, savePlace, unsavePlace } from './saved'
 import { searchResponse } from './search'
+import areaCenters from './area-centers.json'
 import placeIds from './place-ids.json'
 import { DETAILS_FORMAT, fetchPlaceDetails, type AttractionsFile, type PlaceKind } from '../src/places/details-source'
 
@@ -38,6 +39,9 @@ interface Env {
 
 /** The Wikidata IDs of every country and state, written by scripts/build-places.mjs. */
 const knownIds = { country: new Set(placeIds.country), state: new Set(placeIds.state) }
+
+/** The middle of each natural area, written by scripts/build-areas.mjs. */
+const AREA_CENTERS = areaCenters as unknown as Record<string, [number, number]>
 
 /** Every file in migrations/, oldest first. */
 const MIGRATIONS: Migration[] = [['0001_saved_places', savedPlacesTable]]
@@ -53,7 +57,7 @@ export default {
     if (url.pathname === '/api/saved' || url.pathname.startsWith('/api/saved/')) return saved(request, env, url.pathname)
     if (url.pathname === '/api/search') {
       if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
-      return searchResponse(url, knownIds, WIKIMEDIA_HEADERS)
+      return searchResponse(url, { ...knownIds, areaCenters: AREA_CENTERS }, WIKIMEDIA_HEADERS)
     }
     const place = url.pathname.match(/^\/api\/place\/(Q[1-9]\d{0,11})$/)
     if (!place) return json({ error: 'Not found' }, 404)

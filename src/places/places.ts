@@ -1,7 +1,7 @@
 import { fetchJson } from '../fetchJson'
 
-/** A country, territory, state or province that has a label on the globe. */
-export type Place = CountryPlace | StatePlace
+/** Anything that opens in the sidebar. Only countries and states have clickable names on the globe. */
+export type Place = CountryPlace | StatePlace | OtherPlace
 
 interface BasePlace {
   id: string
@@ -10,11 +10,14 @@ interface BasePlace {
   wikidataId?: string
   longitude: number
   latitude: number
+}
+
+interface LabeledPlace extends BasePlace {
   /** Natural Earth's label zoom level: higher means the label only shows when zoomed further in. */
   minLabel: number
 }
 
-export interface CountryPlace extends BasePlace {
+export interface CountryPlace extends LabeledPlace {
   kind: 'country'
   formalName?: string
   /** Set only for clear-cut dependencies, e.g. Greenland → Denmark. */
@@ -25,11 +28,18 @@ export interface CountryPlace extends BasePlace {
   populationYear?: number
 }
 
-export interface StatePlace extends BasePlace {
+export interface StatePlace extends LabeledPlace {
   kind: 'state'
   /** E.g. "State", "Province", "Prefecture". */
   type?: string
   country: string
+}
+
+/** Any other place, opened from search or the saved places: the Alps, Yosemite, the Eiffel Tower. */
+export interface OtherPlace extends BasePlace {
+  kind: 'place'
+  /** What it is ("Mountains") when it has an outline (areas.ts), or else where it is ("Tuscany, Italy"). */
+  label?: string
 }
 
 // Short keys as written by scripts/build-places.mjs.

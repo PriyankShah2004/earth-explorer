@@ -7,7 +7,7 @@ import { searchResponse } from '../worker/search.ts'
 const realFetch = globalThis.fetch
 afterEach(() => (globalThis.fetch = realFetch))
 
-const known = { country: new Set(['Q38']), state: new Set(['Q816']) }
+const known = { country: new Set(['Q38']), state: new Set(['Q816']), areaCenters: { Q5456: [-72, -20] } }
 
 /** Fakes Wikidata: `matches` in its order, `located` = { id: [lat, lon, articles] }. Records the requests. */
 function fakeWikidata(matches, located) {
@@ -73,6 +73,18 @@ test('puts exact names first, then names starting with the search, then the best
   )
   const names = (await searchPlaces('Grand  canyon', known)).map((result) => result.name)
   assert.deepEqual(names, ['Grand Canyon', 'Grand Canyon National Park', 'Grand Canyon University', 'Arizona'])
+})
+
+test('finds natural areas Wikidata has no location for', async () => {
+  fakeWikidata(
+    [
+      { id: 'Q10411246', label: 'Andes', description: 'town in Colombia', match: { type: 'label' } },
+      { id: 'Q5456', label: 'Andes', description: 'mountain range', match: { type: 'label' } },
+    ],
+    { Q10411246: [5.6, -75.9, 30] },
+  )
+  const andes = (await searchPlaces('andes', known)).find((result) => result.id === 'Q5456')
+  assert.deepEqual([andes.longitude, andes.latitude, andes.kind], [-72, -20, 'place'])
 })
 
 test('shows at most 8 results and skips the second request when nothing matches', async () => {

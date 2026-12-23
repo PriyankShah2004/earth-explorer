@@ -1,5 +1,5 @@
 import { loadShapes, type Shape, type ShapeFile } from '../layers/topojson'
-import type { Place } from './places'
+import type { CountryPlace, StatePlace } from './places'
 
 /** What lies under a point on the globe: its country, and its state/province when it has one. */
 export interface Region {
@@ -57,8 +57,37 @@ export interface RegionArea {
   outline: number[][]
 }
 
+/** How far something stretches, in degrees. East is past 180 for places across the 180° meridian. */
+export interface Bounds {
+  west: number
+  south: number
+  east: number
+  north: number
+}
+
+export function boundsOf(rings: number[][]): Bounds {
+  const measure = (shift: (longitude: number) => number): Bounds => {
+    const bounds = { west: Infinity, south: Infinity, east: -Infinity, north: -Infinity }
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length; i += 2) {
+        const x = shift(ring[i])
+        bounds.west = Math.min(bounds.west, x)
+        bounds.east = Math.max(bounds.east, x)
+        bounds.south = Math.min(bounds.south, ring[i + 1])
+        bounds.north = Math.max(bounds.north, ring[i + 1])
+      }
+    }
+    return bounds
+  }
+  const plain = measure((x) => x)
+  if (plain.east - plain.west <= 180) return plain
+  // Probably split by the 180° meridian, like the Aleutian Islands: measure across it instead.
+  const across = measure((x) => (x < 0 ? x + 360 : x))
+  return across.east - across.west < plain.east - plain.west ? across : plain
+}
+
 /** The land a country or state covers, or undefined for the few places without an outline. */
-export async function areaOf(place: Place): Promise<RegionArea | undefined> {
+export async function regionArea(place: CountryPlace | StatePlace): Promise<RegionArea | undefined> {
   const { indexed, outline } = await preloadRegions()
   const shapes = indexed
     .filter(({ region }) => (place.kind === 'country' ? region.countryId : region.stateId) === place.id)
@@ -69,14 +98,15 @@ export async function areaOf(place: Place): Promise<RegionArea | undefined> {
 
 /**
  * Cuts out the stretches that only exist because a flat map has edges: along the 180° meridian,
- * where Russia and Fiji are split in two, and around the South Pole.
+ * where Russia and Fiji are split in two, and around the South Pole. Simplified outlines can stop
+ * a few hundredths of a degree short of the meridian.
  */
-function withoutMapEdges(line: number[]): number[][] {
+export function withoutMapEdges(line: number[]): number[][] {
   const pieces: number[][] = []
   let piece = line.slice(0, 2)
   for (let i = 2; i < line.length; i += 2) {
     const [fromX, fromY, x, y] = line.slice(i - 2, i + 2)
-    const alongEdge = (Math.abs(fromX) > 179.99 && Math.abs(x) > 179.99) || (fromY < -89.9 && y < -89.9)
+    const alongEdge = (Math.abs(fromX) > 179.97 && Math.abs(x) > 179.97) || (fromY < -89.9 && y < -89.9)
     if (alongEdge) {
       if (piece.length > 2) pieces.push(piece)
       piece = []

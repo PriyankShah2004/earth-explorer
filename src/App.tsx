@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { SavedPlacesContext, useSavedPlacesStore, type SavedKind, type SavedPlace } from './account/savedPlaces'
 import { useAccount } from './account/useAccount'
 import { Globe, type Focus } from './globe/Globe'
@@ -22,9 +22,9 @@ const FOCUS_HEIGHT: Record<SavedKind | SearchKind, number> = {
   place: 100_000,
 }
 
-/** The screen the sidebar covers, as sized in index.css: a 360px panel, or the bottom 55% on phones. */
+/** The screen the sidebar covers, as sized in index.css: a 420px panel, or the bottom 55% on phones. */
 function sidebarCover(): Focus['covered'] {
-  return window.innerWidth <= 600 ? { bottom: window.innerHeight * 0.55 } : { right: Math.min(360, window.innerWidth) }
+  return window.innerWidth <= 600 ? { bottom: window.innerHeight * 0.55 } : { right: Math.min(420, window.innerWidth) }
 }
 
 export default function App() {
@@ -45,13 +45,25 @@ export default function App() {
     return [...savedPins, { id: found.id, name: found.name, longitude: found.longitude, latitude: found.latitude, found: true }]
   }, [saved.places, found])
 
-  /** Flies to a saved place or search result and opens the sidebar for it (or the region it's in). */
-  const goTo = useCallback((place: { kind: SavedKind | SearchKind; placeId: string; longitude: number; latitude: number }) => {
-    setFocus({ longitude: place.longitude, latitude: place.latitude, height: FOCUS_HEIGHT[place.kind], covered: sidebarCover() })
-    placeToOpen(place).then(
-      (region) => region && setSelectedPlace(region),
-      (error) => console.error('Could not open the place', error),
-    )
+  /** Flies to a saved place or search result and opens the sidebar for it. */
+  const latestTrip = useRef(0)
+  const goTo = useCallback(
+    async (place: { kind: SavedKind | SearchKind; placeId: string; name: string; longitude: number; latitude: number }) => {
+      const trip = ++latestTrip.current
+      const opened = await placeToOpen(place).catch((error) => console.error('Could not open the place', error))
+      // Something else was chosen while this one loaded.
+      if (trip !== latestTrip.current) return
+      const { longitude, latitude } = place
+      setFocus({ longitude, latitude, height: FOCUS_HEIGHT[place.kind], bounds: opened?.bounds, covered: sidebarCover() })
+      if (opened) setSelectedPlace(opened.place)
+    },
+    [],
+  )
+
+  /** A click on the globe, which also overrides a search result still loading. */
+  const selectOnGlobe = useCallback((place: Place | null) => {
+    latestTrip.current++
+    setSelectedPlace(place)
   }, [])
 
   const openSaved = useCallback(
@@ -72,7 +84,7 @@ export default function App() {
 
   return (
     <SavedPlacesContext.Provider value={saved}>
-      <Globe selectedPlace={selectedPlace} onSelectPlace={setSelectedPlace} pins={pins} focus={focus} stateBordersShown={stateBordersShown} />
+      <Globe selectedPlace={selectedPlace} onSelectPlace={selectOnGlobe} pins={pins} focus={focus} stateBordersShown={stateBordersShown} />
       <div className="top-bar">
         <AccountMenu {...account} savedCount={saved.places.length} onShowSaved={() => setSavedOpen(true)} />
         <SearchBox onChoose={openFound} />

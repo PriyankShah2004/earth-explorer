@@ -39,6 +39,8 @@ export interface PlaceDetails {
   wikipediaUrl?: string
   description?: string
   banner?: Photo
+  /** Set when the banner is an ordinary photo, to be cropped, not a Wikivoyage 7:1 strip. */
+  bannerIsPhoto?: boolean
   flagUrl?: string
   locatorMapUrl?: string
   /** Wikipedia's lead section, as paragraphs. */
@@ -56,7 +58,8 @@ export interface PlaceDetails {
   attractions: Attraction[]
 }
 
-export type PlaceKind = 'country' | 'state'
+/** 'place' is anything else: a mountain range, a park, a tower, a city. */
+export type PlaceKind = 'country' | 'state' | 'place'
 
 /**
  * Raise when PlaceDetails or attractions.json changes. It is part of the Worker's cache key and of
@@ -152,6 +155,8 @@ const unitOf = ({ unit }: Quantity) => unit.slice(unit.lastIndexOf('/') + 1)
 
 /** km² in each unit areas are given in: km², hectare, m², square mile. */
 const SQUARE_KM: Record<string, number> = { Q712226: 1, Q35852: 0.01, Q25343: 1e-6, Q232291: 2.589988 }
+/** The units lengths are shown in as they are: metre, kilometre, foot, mile. */
+const LENGTH_UNITS: Record<string, string> = { Q11573: 'm', Q828224: 'km', Q3710: 'ft', Q253276: 'mi' }
 /** US dollar, euro, Canadian dollar. Older World Bank imports leave the unit out; they are in US dollars. */
 const CURRENCIES: Record<string, string> = { Q4917: 'US$', '1': 'US$', Q4916: '€', Q1104069: 'CA$' }
 const commonsUrl = (file: string, width: number) =>
@@ -186,7 +191,9 @@ export async function fetchPlaceDetails(
     }
   }
 
-  const bannerClaim = best(entity, 'P948')[0]
+  // Few places other than countries and states have a banner made for them; most have a photo.
+  const bannerIsPhoto = kind === 'place' && !best(entity, 'P948').length
+  const bannerClaim = best(entity, bannerIsPhoto ? 'P18' : 'P948')[0]
   const bannerFile = bannerClaim && stringValue(bannerClaim)
   const [labelEntities, article, banner] = await Promise.all([
     fetchEntities(get, [...referenced], 'labels'),
@@ -245,12 +252,24 @@ export async function fetchPlaceDetails(
       .find((name) => name.language === 'en')?.text,
   }
 
+  /** Heights and lengths, which make no sense for a whole country or state. */
+  const ofPlace: Fact[] = []
+  if (kind === 'place') {
+    for (const [label, property] of [['Elevation', 'P2044'], ['Height', 'P2048'], ['Length', 'P2043']]) {
+      const size = figure(property)
+      const unit = size && LENGTH_UNITS[size.unit]
+      if (unit) ofPlace.push({ label, value: `${numberFormat.format(size.amount)} ${unit}` })
+    }
+    if (facts.highestPoint) ofPlace.push({ label: 'Highest point', value: facts.highestPoint })
+  }
+
   const quickFacts: Fact[] = [
     facts.capital && { label: 'Capital', value: facts.capital },
     facts.population,
     facts.area,
     facts.languages.length && { label: facts.languages.length > 1 ? 'Languages' : 'Language', value: facts.languages.join(', ') },
     facts.nickname && { label: 'Nickname', value: facts.nickname },
+    ...ofPlace,
   ].filter(Boolean) as Fact[]
 
   const stat = (label: string, value: string | undefined, year?: number): Fact | undefined =>
@@ -285,6 +304,7 @@ export async function fetchPlaceDetails(
     wikipediaUrl: title ? `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(' ', '_'))}` : undefined,
     description: entity.descriptions?.en?.value,
     banner,
+    bannerIsPhoto: bannerIsPhoto || undefined,
     flagUrl: flagFile && commonsUrl(stringValue(flagFile), 96),
     locatorMapUrl: locatorFile && commonsUrl(stringValue(locatorFile), 480),
     summary: article ? paragraphs(article.intro, 3) : [],

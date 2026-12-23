@@ -6,6 +6,7 @@ import { addHighlight, type Highlight } from '../layers/highlight'
 import { addPlaceLabels, type PlaceLabels } from '../layers/labels'
 import { addPins, type Pin, type PinLayer } from '../layers/pins'
 import type { Place } from '../places/places'
+import type { Bounds } from '../places/regions'
 import { StatusOverlay } from '../ui/StatusOverlay'
 import { createViewer, type GlobeStatus } from './createViewer'
 
@@ -17,9 +18,17 @@ export interface Focus {
   latitude: number
   /** Camera height in meters. */
   height: number
+  /** How far the place stretches, if known: the view then fits it all, instead of using `height`. */
+  bounds?: Bounds
   /** Screen pixels covered on the right or along the bottom (the sidebar): the spot is centered in the rest. */
   covered?: { right?: number; bottom?: number }
 }
+
+/** Room left around a place that is fitted to the screen. */
+const FIT_MARGIN = 1.35
+/** Tiny islands aren't zoomed into further than this, nor continents-wide ranges out further (meters). */
+const FIT_MIN_HEIGHT = 20_000
+const FIT_MAX_HEIGHT = 12_000_000
 
 /**
  * Where the camera goes so that the focus spot sits in the middle of the uncovered part of the
@@ -27,17 +36,32 @@ export interface Focus {
  * higher) by the distance half the covered pixels span at that height; flat-ground arithmetic,
  * close enough at the heights we fly to.
  */
-function cameraSpot(viewer: Viewer, { longitude, latitude, height, covered }: Focus): Cartesian3 {
+function cameraSpot(viewer: Viewer, focus: Focus): Cartesian3 {
+  const { covered, bounds } = focus
+  let { longitude, latitude, height } = focus
   const { frustum } = viewer.camera
   const canvas = viewer.scene.canvas
-  if (!covered || !(frustum instanceof PerspectiveFrustum) || !canvas.clientWidth || !canvas.clientHeight) {
+  if (bounds) {
+    longitude = (bounds.west + bounds.east) / 2
+    latitude = (bounds.south + bounds.north) / 2
+  }
+  if ( !(frustum instanceof PerspectiveFrustum) || !canvas.clientWidth || !canvas.clientHeight) {
     return Cartesian3.fromDegrees(longitude, latitude, height)
   }
   // Meters of ground per screen pixel, straight down from this height.
-  const perPixel = (2 * height * Math.tan((frustum.fovy ?? CesiumMath.PI_OVER_THREE) / 2)) / canvas.clientHeight
+  const perPixelAt = (height: number) =>
+    (2 * height * Math.tan((frustum.fovy ?? CesiumMath.PI_OVER_THREE) / 2)) / canvas.clientHeight
   const metersPerDegree = 111_320
-  const east = (((covered.right ?? 0) / 2) * perPixel) / (metersPerDegree * Math.max(Math.cos(CesiumMath.toRadians(latitude)), 0.2))
-  const south = (((covered.bottom ?? 0) / 2) * perPixel) / metersPerDegree
+  const metersPerDegreeEast = metersPerDegree * Math.max(Math.cos(CesiumMath.toRadians(latitude)), 0.2)
+  const { right = 0, bottom = 0 } = covered ?? {}
+  if (bounds) {
+    const across = ((bounds.east - bounds.west) * metersPerDegreeEast) / Math.max(canvas.clientWidth - right, 100)
+    const down = ((bounds.north - bounds.south) * metersPerDegree) / Math.max(canvas.clientHeight - bottom, 100)
+    height = CesiumMath.clamp((Math.max(across, down) * FIT_MARGIN) / perPixelAt(1), FIT_MIN_HEIGHT, FIT_MAX_HEIGHT)
+  }
+  const perPixel = perPixelAt(height)
+  const east = ((right / 2) * perPixel) / metersPerDegreeEast
+  const south = ((bottom / 2) * perPixel) / metersPerDegree
   return Cartesian3.fromDegrees(longitude + east, Math.max(latitude - south, -89), height)
 }
 

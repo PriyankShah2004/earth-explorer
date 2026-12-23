@@ -18,7 +18,12 @@ export function loadPlaceDetails(wikidataId: string, kind: PlaceKind): Promise<P
   const key = `${kind}:${wikidataId}`
   let details = cache.get(key)
   if (!details) {
-    details = fromWorker(wikidataId, kind).catch(() => inBrowser(wikidataId, kind))
+    // The Worker only keeps countries and states: any place in Wikidata could be opened, and
+    // caching them all would use up the free plan's daily writes.
+    details =
+      kind === 'place'
+        ? fetchPlaceDetails(wikidataId, kind, { attractions: {} })
+        : fromWorker(wikidataId, kind).catch(() => inBrowser(wikidataId, kind))
     details.catch(() => cache.delete(key))
     cache.set(key, details)
   }
