@@ -104,6 +104,7 @@ ordinary monitors and on Windows. HTML text is as sharp as the rest of the page.
 working out positions and overlaps ourselves (`labels.ts`). When names would overlap, the more
 important one wins: countries, then about 250 major cities, then states, then other cities.
 Closer than 1,000 km, every city outranks state names, since you're looking at cities by then.
+Long country and state names go on two lines, so they fit between their neighbours.
 Saved and searched pins claim their space first, so no name hides under one. State borders and
 names start at 4,500 km and city names at 3,000 km, so zooming in shows countries, states, cities.
 

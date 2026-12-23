@@ -44,6 +44,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - The app version in the bottom-right corner. Click it to see what changed in each release.
 
 ### Fixed
+- Long country and state names, like Bosnia and Herzegovina, are shown on two lines so they fit
+  between their neighbours. Bosnia and Herzegovina's name now appears at about the same zoom as
+  Croatia's and Serbia's, instead of only when zoomed far in.
 - State and province borders and names appear a little earlier as you zoom in, and before the
   first city names instead of after them.
 - Names on the globe no longer hide underneath the pins of saved or searched places.

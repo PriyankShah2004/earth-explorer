@@ -13,8 +13,15 @@ import { loadCities, loadCountries, loadStates, type City, type Place } from '..
 import { preloadRegions, regionAt } from '../places/regions'
 import { STATES_MAX_HEIGHT, STATES_PRELOAD_HEIGHT } from './borders'
 
-/** Labels longer than this many characters are shortened with an ellipsis. */
+/** Lines longer than this many characters are shortened with an ellipsis. */
 const MAX_LABEL_LENGTH = 20
+/**
+ * Country and state names at least this long go on two lines, e.g. "Bosnia and / Herzegovina".
+ * Half as wide, they fit between their neighbours instead of waiting for room to open up.
+ */
+const WRAP_LENGTH = 17
+/** Extra space between the two lines of a wrapped name, in pixels. */
+const LINE_GAP = 2
 
 /**
  * Turns Natural Earth's label zoom level into the highest camera height (meters) at which the
@@ -90,6 +97,22 @@ function truncateLabel(name: string, max = MAX_LABEL_LENGTH) {
   return name.length > max ? `${name.slice(0, max - 1).trimEnd()}…` : name
 }
 
+/**
+ * The lines a name is drawn on: one, or two for a long country or state name, split at the space
+ * that makes the longer line shortest. Cities stay on one line beside their dot.
+ */
+export function labelLines(name: string, kind: Labeled['kind']): string[] {
+  if (kind === 'city' || name.length < WRAP_LENGTH) return [truncateLabel(name)]
+  let best: string[] | undefined
+  for (let i = name.indexOf(' '); i > 0; i = name.indexOf(' ', i + 1)) {
+    const lines = [name.slice(0, i), name.slice(i + 1)]
+    if (!best || Math.max(...lines.map((line) => line.length)) < Math.max(...best.map((line) => line.length))) {
+      best = lines
+    }
+  }
+  return (best ?? [name]).map((line) => truncateLabel(line))
+}
+
 export interface PlaceLabels {
   /** Highlights the selected place's label, or clears the highlight with `null`. */
   highlight(place: Place | null): void
@@ -141,14 +164,23 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
     if (entry.place.kind === 'city' && entry.place.capital) element.classList.add('is-capital')
     element.classList.toggle('is-selected', selected === entry)
     element.style.font = style.font
-    element.textContent = truncateLabel(entry.place.name)
+    const lines = labelLines(entry.place.name, entry.place.kind)
+    element.textContent = lines.join('\n')
+    if (lines.length > 1) {
+      element.classList.add('is-wrapped')
+      element.style.lineHeight = `${style.size + LINE_GAP}px`
+    }
     element.hidden = true
     overlay.appendChild(element)
     measure.font = style.font
     entry.element = element
     // Padding from index.css: 4px each side, and room for the dot on a city.
     const padding = entry.place.kind === 'city' ? 18 : 8
-    entry.size = { width: Math.ceil(measure.measureText(element.textContent).width) + padding, height: style.size + 6 }
+    const textWidth = Math.max(...lines.map((line) => measure.measureText(line).width))
+    entry.size = {
+      width: Math.ceil(textWidth) + padding,
+      height: lines.length * (style.size + (lines.length > 1 ? LINE_GAP : 0)) + 6,
+    }
     return element
   }
 

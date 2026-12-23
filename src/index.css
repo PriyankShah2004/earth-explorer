@@ -292,6 +292,12 @@ body,
   color: #ffd75e;
 }
 
+/* A long country or state name on two lines (labelLines in labels.ts). */
+.place-label.is-wrapped {
+  white-space: pre;
+  text-align: center;
+}
+
 /* A city: a dot at the city itself (CITY_DOT_X in labels.ts), its name to the right. */
 .place-label.is-city {
   padding-left: 14px;

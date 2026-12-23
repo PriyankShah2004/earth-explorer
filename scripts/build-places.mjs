@@ -35,6 +35,9 @@ function write(file, places) {
 
 // Countries and territories.
 const countries = await readSource('ne_10m_admin_0_countries')
+// Natural Earth's label level for a few countries, raised to match their neighbours. Bosnia and
+// Herzegovina is 4.5 against 4 for Croatia and Serbia, so its name appeared much later.
+const COUNTRY_LABEL_LEVEL = { BIH: 4 }
 const countryNames = new Map(countries.map((c) => [c.ADM0_A3, c.NAME_LONG]))
 
 write(
@@ -56,7 +59,7 @@ write(
     w: clean(c.WIKIDATAID),
     x: round(c.LABEL_X),
     y: round(c.LABEL_Y),
-    m: c.MIN_LABEL,
+    m: COUNTRY_LABEL_LEVEL[c.ADM0_A3] ?? c.MIN_LABEL,
   })),
 )
 
