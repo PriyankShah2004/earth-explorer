@@ -2,9 +2,13 @@
 
 Notable changes to this project, written for people using the site rather than for developers.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
-[Semantic Versioning](https://semver.org/) (pre-1.0: a minor bump for each finished plan phase).
+[Semantic Versioning](https://semver.org/) (pre-1.0: a minor bump for new features, a patch bump for fixes only).
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-12-24
+
+Place names, details, search, sign-in and saved places. First version on the web.
 
 ### Added
 - Country, state and province names on the globe. More names appear as you zoom in, and labels
