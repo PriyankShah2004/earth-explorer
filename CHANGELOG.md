@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
+More room for the globe on phones, and rivers in search.
+
 ### Added
 - On phones, you can minimize a place's details to a small bar and explore the globe while the place
   stays highlighted. Swipe the top of the panel down, or tap the arrow; swipe up or tap the bar to
