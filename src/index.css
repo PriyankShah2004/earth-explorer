@@ -220,15 +220,142 @@ body,
 }
 
 /* On narrow screens the sidebar becomes a sheet along the bottom. */
+/* The place's name in the minimized bar, and the button that minimizes: phones only. */
+.sidebar-bar-name,
+.sidebar-minimize {
+  display: none;
+}
+
 @media (max-width: 600px) {
   .sidebar {
+    /* Height of the minimized bar: the header. */
+    --bar: 3.75rem;
     top: auto;
     width: 100vw;
     max-height: 55vh;
+    /* The height left by the browser's own bars, which vh ignores. */
+    max-height: 55dvh;
+    padding-top: 0;
     border-left: none;
     border-top: 1px solid rgb(255 255 255 / 0.08);
     border-radius: 16px 16px 0 0;
+    overscroll-behavior: contain;
     transform: translateY(100%);
+  }
+
+  /* --drag is how far a finger has moved the sheet (useSheetSwipe.ts). */
+  .sidebar.is-open {
+    --rest: 0px;
+    transform: translateY(clamp(0px, var(--rest) + var(--drag, 0px), 100% - var(--bar)));
+  }
+
+  .sidebar.is-minimized {
+    --rest: 100% - var(--bar);
+    overflow: hidden;
+  }
+
+  .sidebar[data-dragging] {
+    transition: none;
+  }
+
+  /* Out of view, so out of reach of the keyboard and screen readers too, once it has slid away. */
+  .sidebar.is-minimized:not([data-dragging]) > :not(.sidebar-header) {
+    visibility: hidden;
+    transition: visibility 0s linear 0.25s;
+  }
+
+  /* Stays in place while the text scrolls, so it can always be swiped down. */
+  .sidebar > .sidebar-header,
+  .sidebar.is-rich > .sidebar-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    height: var(--bar);
+    gap: 0.6rem;
+    padding: 0.6rem 1rem 0 1.5rem;
+    background: rgb(14 20 31 / 0.95);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .sidebar:not(.is-rich) > .sidebar-header {
+    margin: 0 -1.5rem;
+  }
+
+  /* The grab handle. */
+  .sidebar-header::before {
+    content: '';
+    position: absolute;
+    top: 0.4rem;
+    left: 50%;
+    width: 2.25rem;
+    height: 4px;
+    margin-left: -1.125rem;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.3);
+  }
+
+  .sidebar-kicker,
+  .sidebar-bar-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar-bar-name {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .is-minimized .sidebar-kicker {
+    display: none;
+  }
+
+  .is-minimized .sidebar-bar-name {
+    display: block;
+  }
+
+  .sidebar-minimize {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.06);
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .sidebar-minimize svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .is-minimized .sidebar-minimize svg {
+    transform: rotate(180deg);
+  }
+
+  /* The map credits must stay readable while someone explores with the bar showing. Moved with
+     translate because Cesium sets their bottom itself. */
+  body:has(.sidebar.is-minimized) .cesium-viewer-bottom {
+    translate: 0 -3.75rem;
+  }
+
+  body:has(.sidebar.is-minimized) .version-badge {
+    bottom: calc(3.75rem + 40px);
   }
 }
 

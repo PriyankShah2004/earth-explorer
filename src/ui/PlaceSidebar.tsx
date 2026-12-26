@@ -2,14 +2,28 @@ import { useEffect, useRef } from 'react'
 import type { Place } from '../places/places'
 import { PlaceDetailsView } from './PlaceDetailsView'
 import { SaveButton } from './SaveButton'
+import { useSheetSwipe } from './useSheetSwipe'
 
 const numberFormat = new Intl.NumberFormat('en-US')
+
+interface PlaceSidebarProps {
+  place: Place | null
+  /** Folded down to a bar. Only has an effect on phones. */
+  minimized: boolean
+  onMinimize: (minimized: boolean) => void
+  onClose: () => void
+}
 
 /**
  * Details for the open place. Places with a Wikidata ID (nearly all) get the rich
  * view with a photo and tabs; the few without one show the basic facts from Natural Earth.
+ *
+ * On phones it is a sheet along the bottom that can be minimized to a bar with the place's name, by
+ * button or by swiping its header, to see the globe with the place still highlighted.
  */
-export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose: () => void }) {
+export function PlaceSidebar({ place, minimized, onMinimize, onClose }: PlaceSidebarProps) {
+  const sheetRef = useRef<HTMLElement>(null)
+  const swipe = useSheetSwipe(sheetRef, minimized, onMinimize)
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -24,14 +38,27 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
 
   const wikidataId = place?.wikidataId
   const header = place && (
-    <header className="sidebar-header">
+    <header className="sidebar-header" {...swipe}>
       <p className="sidebar-kicker">{kicker(place)}</p>
+      {/* Stands in for the line above while minimized, when the title is out of view. */}
+      <p className="sidebar-bar-name">{place.name}</p>
       {wikidataId && (
         <SaveButton
           className="sidebar-save"
           place={{ placeId: wikidataId, kind: place.kind === 'place' ? 'attraction' : place.kind, name: place.name, longitude: place.longitude, latitude: place.latitude }}
         />
       )}
+      <button
+        type="button"
+        className="sidebar-minimize"
+        onClick={() => onMinimize(!minimized)}
+        aria-expanded={!minimized}
+        aria-label={minimized ? 'Show details' : 'Minimize details'}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
       <button ref={closeRef} type="button" className="sidebar-close" onClick={onClose} aria-label="Close">
         ×
       </button>
@@ -40,7 +67,8 @@ export function PlaceSidebar({ place, onClose }: { place: Place | null; onClose:
 
   return (
     <aside
-      className={`sidebar${place ? ' is-open' : ''}${wikidataId ? ' is-rich' : ''}`}
+      ref={sheetRef}
+      className={`sidebar${place ? ' is-open' : ''}${wikidataId ? ' is-rich' : ''}${place && minimized ? ' is-minimized' : ''}`}
       aria-label="Place details"
       aria-hidden={!place}
     >

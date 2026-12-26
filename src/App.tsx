@@ -33,6 +33,8 @@ export default function App() {
   const [savedOpen, setSavedOpen] = useState(false)
   const [found, setFound] = useState<SearchResult | null>(null)
   const [stateBordersShown, setStateBordersShown] = useStateBordersShown()
+  /** Phones only: the sidebar is folded down to a bar. Every newly opened place starts unfolded. */
+  const [minimized, setMinimized] = useState(false)
   const closeSidebar = useCallback(() => setSelectedPlace(null), [])
   const closeSaved = useCallback(() => setSavedOpen(false), [])
 
@@ -56,6 +58,7 @@ export default function App() {
       const { longitude, latitude } = place
       setFocus({ longitude, latitude, height: FOCUS_HEIGHT[place.kind], bounds: opened?.bounds, covered: sidebarCover() })
       if (opened) setSelectedPlace(opened.place)
+      setMinimized(false)
     },
     [],
   )
@@ -64,6 +67,7 @@ export default function App() {
   const selectOnGlobe = useCallback((place: Place | null) => {
     latestTrip.current++
     setSelectedPlace(place)
+    setMinimized(false)
   }, [])
 
   const openSaved = useCallback(
@@ -92,7 +96,7 @@ export default function App() {
       <StateBordersToggle shown={stateBordersShown} onChange={setStateBordersShown} />
       {savedOpen && account.account && <SavedPlacesPanel onOpen={openSaved} onClose={closeSaved} />}
       <VersionBadge />
-      <PlaceSidebar place={selectedPlace} onClose={closeSidebar} />
+      <PlaceSidebar place={selectedPlace} minimized={minimized} onMinimize={setMinimized} onClose={closeSidebar} />
       {saved.error && (
         <p className="toast" role="alert">
           {saved.error}

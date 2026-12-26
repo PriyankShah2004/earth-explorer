@@ -41,7 +41,8 @@ change later (or need a secret key) without touching the browser code.
 1. Cesium turns the click into a longitude and latitude. If it landed on a name, that's the place.
    Otherwise `src/places/regions.ts` finds which country or state outline contains the point.
 2. The globe tells React through `onSelectPlace`. React opens the sidebar, and the camera centers
-   on the place.
+   on the place. On phones the sidebar is a sheet that folds down to a bar
+   (`src/ui/useSheetSwipe.ts`); the place stays open meanwhile, which keeps it highlighted.
 3. `src/places/details.ts` asks the Worker for `/api/place/Q30?kind=country` (`Q30` is the
    Wikidata ID of the United States).
 4. The Worker answers from KV if anyone opened that place in the past week (about 0.15 s).

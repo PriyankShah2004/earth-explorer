@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Added
+- On phones, you can minimize a place's details to a small bar and explore the globe while the place
+  stays highlighted. Swipe the top of the panel down, or tap the arrow; swipe up or tap the bar to
+  bring the details back.
+
 ### Fixed
 - Rivers, like the Ganges, Yamuna, Nile and Amazon, now show up in search.
 - Search no longer says "No places found" when the search service has a brief problem.
