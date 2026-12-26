@@ -12,8 +12,9 @@ export async function searchResponse(url: URL, known: KnownPlaces, headers: Reco
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
         // Not kept in KV: typing makes many different queries, and the free plan's daily KV writes
-        // are better spent on place details. Browsers may reuse an answer for a day.
-        'Cache-Control': 'public, max-age=86400',
+        // are better spent on place details. Browsers may reuse an answer for a day, but not an
+        // empty one: it may be a passing problem.
+        'Cache-Control': results.length ? 'public, max-age=86400' : 'no-store',
         ...NO_SNIFF,
       },
     })

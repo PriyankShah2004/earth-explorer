@@ -25,7 +25,8 @@ export function search(query: string): Promise<SearchResult[]> {
 }
 
 async function fromWorker(query: string): Promise<SearchResult[]> {
-  const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+  // Browsers keep answers for a day; the version makes each release ask again, so fixes show at once.
+  const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&v=${__APP_VERSION__}`, {
     signal: AbortSignal.timeout(WORKER_TIMEOUT_MS),
   })
   // Without the Worker the request falls through to the app's index.html.

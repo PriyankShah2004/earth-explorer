@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Fixed
+- Rivers, like the Ganges, Yamuna, Nile and Amazon, now show up in search.
+- Search no longer says "No places found" when the search service has a brief problem.
+
 ## [0.3.0] - 2026-12-24
 
 Place names, details, search, sign-in and saved places. First version on the web.

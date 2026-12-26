@@ -51,9 +51,16 @@ interface Candidate {
   match?: { type?: string }
 }
 
+interface Point {
+  lat: number
+  lon: number
+  /** Whether this is the place's main location. */
+  primary?: boolean
+}
+
 interface PagesResponse {
   query?: {
-    pages?: { title: string; coordinates?: { lat: number; lon: number }[]; pageprops?: { 'wb-sitelinks'?: string } }[]
+    pages?: { title: string; coordinates?: Point[]; pageprops?: { 'wb-sitelinks'?: string } }[]
   }
 }
 
@@ -83,7 +90,7 @@ export async function searchPlaces(
     action: 'query',
     prop: 'coordinates|pageprops',
     ppprop: 'wb-sitelinks',
-    coprimary: 'primary',
+    coprimary: 'all',
     colimit: 'max',
     titles: candidates.map((item) => item.id).join('|'),
     format: 'json',
@@ -94,8 +101,12 @@ export async function searchPlaces(
   const located = new Map<string, { lat: number; lon: number; articles: number }>()
   for (const page of pages.query?.pages ?? []) {
     const center = known.areaCenters[page.title]
-    const at = page.coordinates?.[0] ?? (center && { lon: center[0], lat: center[1] })
-    if (at) located.set(page.title, { ...at, articles: Number(page.pageprops?.['wb-sitelinks']) || 0 })
+    // Rivers have no main location, only two equal ones: the source and the mouth. Either is on
+    // the river, while the point halfway between them often is not.
+    const points = page.coordinates ?? []
+    const at =
+      points.find((point) => point.primary) ?? (center && { lon: center[0], lat: center[1] }) ?? points[0]
+    if (at) located.set(page.title, { lat: at.lat, lon: at.lon, articles: Number(page.pageprops?.['wb-sitelinks']) || 0 })
   }
 
   const wanted = normalize(query)
@@ -121,5 +132,8 @@ function normalize(text: string): string {
 async function wikidata<T>(url: URL, headers: Record<string, string>): Promise<T> {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!response.ok) throw new Error(`Wikidata answered ${response.status}`)
-  return (await response.json()) as T
+  const body = (await response.json()) as T & { error?: { code?: string } }
+  // Wikidata reports its own errors with status 200; without this they would look like "no results".
+  if (body.error) throw new Error(`Wikidata answered with an error: ${body.error.code}`)
+  return body
 }

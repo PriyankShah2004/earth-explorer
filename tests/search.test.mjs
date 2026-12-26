@@ -22,7 +22,7 @@ function fakeWikidata(matches, located) {
       .map((title) => {
         if (!located[title]) return { title }
         const [lat, lon, articles] = located[title]
-        return { title, coordinates: [{ lat, lon }], pageprops: articles ? { 'wb-sitelinks': String(articles) } : undefined }
+        return { title, coordinates: [{ lat, lon, primary: true }], pageprops: articles ? { 'wb-sitelinks': String(articles) } : undefined }
       })
     return Response.json({ query: { pages } })
   }
@@ -87,6 +87,25 @@ test('finds natural areas Wikidata has no location for', async () => {
   assert.deepEqual([andes.longitude, andes.latitude, andes.kind], [-72, -20, 'place'])
 })
 
+test('finds rivers, which have a source and a mouth but no main location', async () => {
+  const points = {
+    Q5089: [{ lat: 30.145, lon: 78.5975, primary: false }, { lat: 22, lon: 90.9, primary: false }],
+    Q38: [{ lat: 47.1, lon: 12.18, primary: false }, { lat: 42.5, lon: 12.5, primary: true }],
+    Q5456: [{ lat: -21.8, lon: -66.7, primary: false }],
+  }
+  let asked
+  globalThis.fetch = async (url) => {
+    const params = new URL(url).searchParams
+    if (params.get('action') === 'wbsearchentities')
+      return Response.json({ search: Object.keys(points).map((id) => ({ id, label: id })) })
+    asked = params.get('coprimary')
+    return Response.json({ query: { pages: Object.entries(points).map(([title, coordinates]) => ({ title, coordinates })) } })
+  }
+  const at = Object.fromEntries((await searchPlaces('x', known)).map((r) => [r.id, [r.longitude, r.latitude]]))
+  assert.equal(asked, 'all')
+  assert.deepEqual(at, { Q5089: [78.5975, 30.145], Q38: [12.5, 42.5], Q5456: [-72, -20] })
+})
+
 test('shows at most 8 results and skips the second request when nothing matches', async () => {
   const many = Array.from({ length: 15 }, (_, i) => ({ id: `Q${i + 1}`, label: `Place ${i + 1}` }))
   fakeWikidata(many, Object.fromEntries(many.map(({ id }) => [id, [1, 2]])))
@@ -107,8 +126,18 @@ test('the Worker rejects empty and overlong searches, and reports Wikidata failu
   assert.equal(failed.status, 502)
   assert.equal(failed.headers.get('Cache-Control'), 'no-store')
 
+  // Wikidata reports its own errors with status 200.
+  globalThis.fetch = async () => Response.json({ error: { code: 'ratelimited' } })
+  assert.equal((await ask('italy')).status, 502)
+
+  fakeWikidata([], {})
+  const none = await ask('zzzz')
+  assert.equal(none.status, 200)
+  assert.equal(none.headers.get('Cache-Control'), 'no-store')
+
   fakeWikidata([{ id: 'Q38', label: 'Italy' }], { Q38: [42.5, 12.5] })
   const ok = await ask('  italy ')
+  assert.match(ok.headers.get('Cache-Control'), /max-age=86400/)
   assert.equal(ok.status, 200)
   assert.equal((await ok.json()).results[0].kind, 'country')
 })
