@@ -16,7 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ### Changed
 - A place's details have a new look: a floating pane of frosted glass that picks up the colors of the globe
-  behind it and of the place's own photo.
+  behind it and of the place's own photo. The search box, buttons and menus match.
 
 ## [0.4.0] - 2026-12-25
 

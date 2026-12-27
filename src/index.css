@@ -1,3 +1,16 @@
+:root {
+  --muted: #ccd4e0;
+  --hairline: rgb(255 255 255 / 0.12);
+  /* A raised piece of glass: buttons, the chosen tab, chips. */
+  --raised: rgb(255 255 255 / 0.13);
+  --raised-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 8px rgb(0 0 0 / 0.18);
+  /* The glass that floats over the globe: the sidebar, search, buttons and menus. It darkens as well as
+     blurs, so text stays readable over snow and clouds. */
+  --glass-tint: linear-gradient(160deg, rgb(34 46 68 / 0.55), rgb(12 18 30 / 0.58) 45%);
+  --glass-blur: blur(22px) saturate(190%) brightness(0.55);
+}
+
 html,
 body,
 #root {
@@ -113,12 +126,6 @@ body,
   z-index: 10;
   /* Height of the header, which is all that shows while minimized. */
   --bar: 3.75rem;
-  --muted: #ccd4e0;
-  --hairline: rgb(255 255 255 / 0.12);
-  /* A raised piece of glass: buttons, the chosen tab, chips. */
-  --raised: rgb(255 255 255 / 0.13);
-  --raised-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 8px rgb(0 0 0 / 0.18);
   width: min(360px, 100vw - 24px);
   height: calc(100vh - 24px);
   height: calc(100dvh - 24px);
@@ -143,11 +150,10 @@ body,
   pointer-events: none;
 }
 
-/* Darkened as well as blurred, so the text stays readable over snow and clouds. */
 .sidebar::before {
-  background: linear-gradient(160deg, rgb(34 46 68 / 0.55), rgb(12 18 30 / 0.58) 45%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(0.55);
-  backdrop-filter: blur(22px) saturate(190%) brightness(0.55);
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 /* Light catching the edge: brightest at two opposite corners, with a soft glow just inside. */
@@ -210,8 +216,8 @@ body,
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .sidebar::before {
-    background: rgb(18 24 36);
+  :root {
+    --glass-tint: rgb(18 24 36);
   }
 }
 
@@ -282,7 +288,7 @@ body,
 .sidebar-minimize:focus-visible,
 .sidebar-close:hover,
 .sidebar-close:focus-visible {
-  background: rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.24);
 }
 
 .sidebar-minimize {
@@ -801,6 +807,38 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
 }
 
 
+/* The same glass as the sidebar, on everything else that floats over the globe. */
+.search-input,
+.search-results,
+.borders-toggle,
+.account-sign-in,
+.account-menu,
+.account-error,
+.saved-panel {
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 6px 20px rgb(0 0 0 / 0.3);
+}
+
+.borders-toggle,
+.account-sign-in {
+  transition: scale 0.15s ease;
+}
+
+.borders-toggle:active,
+.account-sign-in:active {
+  scale: 0.96;
+}
+
+.saved-panel .sidebar-close:not(:hover, :focus-visible) {
+  background: var(--raised);
+  box-shadow: var(--raised-edge);
+}
+
 /* Account, then search, top-left (the sidebar opens on the right). */
 .top-bar {
   position: fixed;
@@ -826,22 +864,19 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   width: 100%;
   height: 2.5rem;
   padding: 0 1rem;
-  border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 999px;
-  background: rgb(13 17 26 / 85%);
   color: #e8ebf2;
   font: inherit;
   font-size: 0.95rem;
 }
 
 .search-input::placeholder {
-  color: #9aa3b4;
+  color: var(--muted);
 }
 
 .search-input:focus {
   outline: none;
   border-color: #ffd75e;
-  background: rgb(13 17 26 / 95%);
 }
 
 .search-results {
@@ -853,10 +888,8 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   max-height: min(60vh, 26rem);
   box-sizing: border-box;
   overflow-y: auto;
-  padding: 0.35rem;
-  border: 1px solid rgb(255 255 255 / 15%);
-  border-radius: 0.75rem;
-  background: rgb(13 17 26 / 96%);
+  padding: 0.4rem;
+  border-radius: 20px;
   color: #e8ebf2;
 }
 
@@ -870,7 +903,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   display: grid;
   gap: 0.1rem;
   padding: 0.5rem 0.65rem;
-  border-radius: 0.5rem;
+  border-radius: 14px;
   cursor: pointer;
 }
 
@@ -891,14 +924,14 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
 }
 
 .search-description {
-  color: #a3abba;
+  color: var(--muted);
   font-size: 0.82rem;
   line-height: 1.35;
 }
 
 .search-note {
   margin: 0.4rem 0.65rem;
-  color: #a3abba;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -912,10 +945,8 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   align-items: center;
   gap: 0.4rem;
   padding: 0.55rem 0.85rem;
-  border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 999px;
-  background: rgb(13 17 26 / 85%);
-  color: rgb(232 235 242 / 60%);
+  color: var(--muted);
   font: 0.85rem system-ui, 'Segoe UI', sans-serif;
   cursor: pointer;
 }
@@ -960,9 +991,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
 
 .account-sign-in {
   padding: 0.55rem 0.95rem;
-  border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 999px;
-  background: rgb(13 17 26 / 85%);
 }
 
 .account-avatar {
@@ -972,7 +1001,8 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   height: 2.5rem;
   padding: 0;
   overflow: hidden;
-  border: 2px solid rgb(255 255 255 / 45%);
+  border: 2px solid rgb(255 255 255 / 55%);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
   border-radius: 50%;
   background: #2b3550;
 }
@@ -1001,9 +1031,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   max-width: min(18rem, calc(100vw - 2rem));
   margin: 0.5rem 0 0;
   padding: 0.75rem;
-  border: 1px solid rgb(255 255 255 / 15%);
-  border-radius: 0.75rem;
-  background: rgb(13 17 26 / 95%);
+  border-radius: 20px;
   font-size: 0.9rem;
 }
 
@@ -1017,7 +1045,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
 }
 
 .account-email {
-  color: #a3abba;
+  color: var(--muted);
 }
 
 .account-menu button {
@@ -1026,7 +1054,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   margin-top: 0.35rem;
   padding: 0.5rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: 14px;
   background: none;
   text-align: left;
 }
@@ -1094,9 +1122,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   box-sizing: border-box;
   overflow-y: auto;
   padding: 0.75rem 0.75rem 0.5rem;
-  border: 1px solid rgb(255 255 255 / 15%);
-  border-radius: 0.75rem;
-  background: rgb(13 17 26 / 95%);
+  border-radius: 20px;
   color: #e8ebf2;
   font-family: system-ui, 'Segoe UI', sans-serif;
 }
@@ -1113,7 +1139,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
 }
 .saved-empty {
   margin: 0.25rem 0.4rem 0.6rem;
-  color: #a3abba;
+  color: var(--muted);
   font-size: 0.9rem;
   line-height: 1.45;
 }
@@ -1137,7 +1163,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   flex: 1;
   min-width: 0;
   padding: 0.45rem 0.4rem;
-  border-radius: 0.5rem;
+  border-radius: 14px;
   text-align: left;
 }
 .saved-open:hover,
@@ -1154,7 +1180,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   white-space: nowrap;
 }
 .saved-kind {
-  color: #a3abba;
+  color: var(--muted);
   font-size: 0.8rem;
 }
 .saved-remove {
@@ -1162,7 +1188,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  color: #a3abba;
+  color: var(--muted);
   font-size: 1.2rem;
 }
 .globe-pins {
