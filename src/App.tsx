@@ -33,7 +33,7 @@ export default function App() {
   const [savedOpen, setSavedOpen] = useState(false)
   const [found, setFound] = useState<SearchResult | null>(null)
   const [stateBordersShown, setStateBordersShown] = useStateBordersShown()
-  /** Phones only: the sidebar is folded down to a bar. Every newly opened place starts unfolded. */
+  /** The sidebar is folded down to a bar. Every newly opened place starts unfolded. */
   const [minimized, setMinimized] = useState(false)
   const closeSidebar = useCallback(() => setSelectedPlace(null), [])
   const closeSaved = useCallback(() => setSavedOpen(false), [])
@@ -67,7 +67,8 @@ export default function App() {
   const selectOnGlobe = useCallback((place: Place | null) => {
     latestTrip.current++
     setSelectedPlace(place)
-    setMinimized(false)
+    // When closing, it stays folded while it slides away.
+    if (place) setMinimized(false)
   }, [])
 
   const openSaved = useCallback(

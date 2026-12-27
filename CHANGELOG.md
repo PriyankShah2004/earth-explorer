@@ -11,6 +11,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   the view fits the river.
 - The Camino de Santiago: search for "Camino" to light up its routes from Portugal to Poland, or open one route,
   such as the French Way, the Portuguese Way or the Camino del Norte. Paths are from OpenStreetMap.
+- On computers too, you can now minimize a place's details: click the arrow at the top of the panel to
+  shrink it to a small bar while the place stays highlighted, and click the bar to bring it back.
 
 ## [0.4.0] - 2026-12-25
 

@@ -111,9 +111,11 @@ body,
   right: 0;
   bottom: 0;
   z-index: 10;
+  /* Height of the header, which is all that shows while minimized. */
+  --bar: 3.75rem;
   width: min(360px, 100vw);
   box-sizing: border-box;
-  padding: 1.25rem 1.5rem 1.5rem;
+  padding: 0 1.5rem 1.5rem;
   overflow-y: auto;
   background: rgb(14 20 31 / 0.88);
   backdrop-filter: blur(12px);
@@ -130,7 +132,23 @@ body,
 .sidebar.is-open {
   transform: none;
   visibility: visible;
-  transition: transform 0.25s ease;
+  /* Leaves room for the shadow on the left. */
+  clip-path: inset(0 0 0 -48px);
+  transition:
+    transform 0.25s ease,
+    clip-path 0.25s ease;
+}
+
+/* Rolled up to its header, in the top right corner. Kept while it slides away after closing. */
+.sidebar.is-minimized {
+  overflow: hidden;
+  clip-path: inset(0 0 calc(100% - var(--bar)) 0 round 0 0 0 12px);
+}
+
+/* Out of view, so out of reach of the keyboard and screen readers too, once it has slid away. */
+.sidebar.is-minimized:not([data-dragging]) > :not(.sidebar-header) {
+  visibility: hidden;
+  transition: visibility 0s linear 0.25s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -140,22 +158,61 @@ body,
   }
 }
 
+/* Stays in place while the text scrolls, so the panel can always be minimized or closed. */
 .sidebar-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 2rem;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  height: var(--bar);
+  padding: 0 1rem 0 1.5rem;
+  background: rgb(14 20 31 / 0.95);
+}
+
+.sidebar:not(.is-rich) > .sidebar-header {
+  margin: 0 -1.5rem;
+}
+
+.is-minimized > .sidebar-header {
+  cursor: pointer;
+}
+
+.sidebar-kicker,
+.sidebar-bar-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-kicker {
-  margin: 0;
   font-size: 0.78rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #9aa6b8;
 }
 
+/* The place's name, in place of the line above while minimized. */
+.sidebar-bar-name {
+  display: none;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.is-minimized .sidebar-kicker {
+  display: none;
+}
+
+.is-minimized .sidebar-bar-name {
+  display: block;
+}
+
+.sidebar-minimize,
 .sidebar-close {
   flex: none;
   width: 2rem;
@@ -169,9 +226,33 @@ body,
   cursor: pointer;
 }
 
+.sidebar-minimize:hover,
+.sidebar-minimize:focus-visible,
 .sidebar-close:hover,
 .sidebar-close:focus-visible {
   background: rgb(255 255 255 / 0.14);
+}
+
+.sidebar-minimize {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+/* The arrow points where the panel will go: up here, down on phones. */
+.sidebar-minimize svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(180deg);
+}
+
+.is-minimized .sidebar-minimize svg {
+  transform: none;
 }
 
 .sidebar-title {
@@ -220,22 +301,13 @@ body,
 }
 
 /* On narrow screens the sidebar becomes a sheet along the bottom. */
-/* The place's name in the minimized bar, and the button that minimizes: phones only. */
-.sidebar-bar-name,
-.sidebar-minimize {
-  display: none;
-}
-
 @media (max-width: 600px) {
   .sidebar {
-    /* Height of the minimized bar: the header. */
-    --bar: 3.75rem;
     top: auto;
     width: 100vw;
     max-height: 55vh;
     /* The height left by the browser's own bars, which vh ignores. */
     max-height: 55dvh;
-    padding-top: 0;
     border-left: none;
     border-top: 1px solid rgb(255 255 255 / 0.08);
     border-radius: 16px 16px 0 0;
@@ -246,42 +318,24 @@ body,
   /* --drag is how far a finger has moved the sheet (useSheetSwipe.ts). */
   .sidebar.is-open {
     --rest: 0px;
+    clip-path: none;
     transform: translateY(clamp(0px, var(--rest) + var(--drag, 0px), 100% - var(--bar)));
   }
 
   .sidebar.is-minimized {
     --rest: 100% - var(--bar);
-    overflow: hidden;
+    clip-path: none;
   }
 
   .sidebar[data-dragging] {
     transition: none;
   }
 
-  /* Out of view, so out of reach of the keyboard and screen readers too, once it has slid away. */
-  .sidebar.is-minimized:not([data-dragging]) > :not(.sidebar-header) {
-    visibility: hidden;
-    transition: visibility 0s linear 0.25s;
-  }
-
-  /* Stays in place while the text scrolls, so it can always be swiped down. */
-  .sidebar > .sidebar-header,
-  .sidebar.is-rich > .sidebar-header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    box-sizing: border-box;
-    height: var(--bar);
-    gap: 0.6rem;
-    padding: 0.6rem 1rem 0 1.5rem;
-    background: rgb(14 20 31 / 0.95);
+  .sidebar > .sidebar-header {
+    padding-top: 0.6rem;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
-  }
-
-  .sidebar:not(.is-rich) > .sidebar-header {
-    margin: 0 -1.5rem;
   }
 
   /* The grab handle. */
@@ -297,51 +351,8 @@ body,
     background: rgb(255 255 255 / 0.3);
   }
 
-  .sidebar-kicker,
-  .sidebar-bar-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .sidebar-bar-name {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-  }
-
-  .is-minimized .sidebar-kicker {
-    display: none;
-  }
-
-  .is-minimized .sidebar-bar-name {
-    display: block;
-  }
-
-  .sidebar-minimize {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.06);
-    color: inherit;
-    cursor: pointer;
-  }
-
   .sidebar-minimize svg {
-    width: 1.1rem;
-    height: 1.1rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    transform: none;
   }
 
   .is-minimized .sidebar-minimize svg {
@@ -350,11 +361,11 @@ body,
 
   /* The map credits must stay readable while someone explores with the bar showing. Moved with
      translate because Cesium sets their bottom itself. */
-  body:has(.sidebar.is-minimized) .cesium-viewer-bottom {
+  body:has(.sidebar.is-open.is-minimized) .cesium-viewer-bottom {
     translate: 0 -3.75rem;
   }
 
-  body:has(.sidebar.is-minimized) .version-badge {
+  body:has(.sidebar.is-open.is-minimized) .version-badge {
     bottom: calc(3.75rem + 40px);
   }
 }
@@ -458,10 +469,6 @@ body,
 .sidebar.is-rich {
   width: min(420px, 100vw);
   padding: 0;
-}
-
-.sidebar.is-rich > .sidebar-header {
-  padding: 1rem 1rem 0.75rem 1.5rem;
 }
 
 .details-banner {
@@ -941,9 +948,6 @@ body,
 }
 .save-button.is-saved svg {
   fill: currentColor;
-}
-.sidebar-save {
-  margin-left: auto;
 }
 .details-landmark {
   position: relative;

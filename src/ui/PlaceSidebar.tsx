@@ -8,7 +8,7 @@ const numberFormat = new Intl.NumberFormat('en-US')
 
 interface PlaceSidebarProps {
   place: Place | null
-  /** Folded down to a bar. Only has an effect on phones. */
+  /** Folded to a bar with just the header. */
   minimized: boolean
   onMinimize: (minimized: boolean) => void
   onClose: () => void
@@ -18,8 +18,8 @@ interface PlaceSidebarProps {
  * Details for the open place. Places with a Wikidata ID (nearly all) get the rich
  * view with a photo and tabs; the few without one show the basic facts from Natural Earth.
  *
- * On phones it is a sheet along the bottom that can be minimized to a bar with the place's name, by
- * button or by swiping its header, to see the globe with the place still highlighted.
+ * It can be minimized to a bar with the place's name, to see the globe with the place still
+ * highlighted. On phones it is a sheet along the bottom, which can also be minimized by swiping its header.
  */
 export function PlaceSidebar({ place, minimized, onMinimize, onClose }: PlaceSidebarProps) {
   const sheetRef = useRef<HTMLElement>(null)
@@ -68,7 +68,7 @@ export function PlaceSidebar({ place, minimized, onMinimize, onClose }: PlaceSid
   return (
     <aside
       ref={sheetRef}
-      className={`sidebar${place ? ' is-open' : ''}${wikidataId ? ' is-rich' : ''}${place && minimized ? ' is-minimized' : ''}`}
+      className={`sidebar${place ? ' is-open' : ''}${wikidataId ? ' is-rich' : ''}${minimized ? ' is-minimized' : ''}`}
       aria-label="Place details"
       aria-hidden={!place}
     >
