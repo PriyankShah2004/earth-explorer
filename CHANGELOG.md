@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+Rivers and the Camino de Santiago light up, and a new glass look.
+
 ### Added
 - About 900 rivers light up along their course when you open them, like the Yamuna, Ganges or Nile, and
   the view fits the river.
