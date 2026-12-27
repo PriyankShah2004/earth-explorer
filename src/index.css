@@ -810,7 +810,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
 /* The same glass as the sidebar, on everything else that floats over the globe. */
 .search-input,
 .search-results,
-.borders-toggle,
+.layer-toggle,
 .account-sign-in,
 .account-menu,
 .account-error,
@@ -824,12 +824,12 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
     0 6px 20px rgb(0 0 0 / 0.3);
 }
 
-.borders-toggle,
+.layer-toggle,
 .account-sign-in {
   transition: scale 0.15s ease;
 }
 
-.borders-toggle:active,
+.layer-toggle:active,
 .account-sign-in:active {
   scale: 0.96;
 }
@@ -935,12 +935,18 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   font-size: 0.9rem;
 }
 
-/* State borders on/off, under the account button: clear of the sidebar, and under the account menu. */
-.borders-toggle {
+/* State borders and cities on/off, under the account button: clear of the sidebar, and under the account menu. */
+.layer-toggles {
   position: fixed;
   top: 4.25rem;
   left: 1rem;
   z-index: 4;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.layer-toggle {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -951,22 +957,22 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   cursor: pointer;
 }
 
-.borders-toggle[aria-pressed='true'] {
+.layer-toggle[aria-pressed='true'] {
   color: #ffd75e;
 }
 
-.borders-toggle:hover,
-.borders-toggle:focus-visible {
+.layer-toggle:hover,
+.layer-toggle:focus-visible {
   border-color: #ffd75e;
 }
 
 /* On phones there's only room for the icon. */
 @media (max-width: 600px) {
-  .borders-toggle {
+  .layer-toggle {
     padding: 0.55rem 0.65rem;
   }
 
-  .borders-toggle span {
+  .layer-toggle span {
     position: absolute;
     width: 1px;
     height: 1px;

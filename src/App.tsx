@@ -6,11 +6,11 @@ import { placeToOpen } from './places/lookup'
 import type { Place } from './places/places'
 import type { SearchKind, SearchResult } from './places/search'
 import { AccountMenu } from './ui/AccountMenu'
-import { StateBordersToggle } from './ui/StateBordersToggle'
+import { LayerToggles } from './ui/LayerToggles'
 import { PlaceSidebar } from './ui/PlaceSidebar'
 import { SavedPlacesPanel } from './ui/SavedPlacesPanel'
 import { SearchBox } from './ui/SearchBox'
-import { useStateBordersShown } from './ui/useStateBordersShown'
+import { useShown } from './ui/useShown'
 import { VersionBadge } from './ui/VersionBadge'
 
 /** How high the camera goes when opening a place: state borders show below 4,500 km. */
@@ -32,7 +32,8 @@ export default function App() {
   const [focus, setFocus] = useState<Focus | null>(null)
   const [savedOpen, setSavedOpen] = useState(false)
   const [found, setFound] = useState<SearchResult | null>(null)
-  const [stateBordersShown, setStateBordersShown] = useStateBordersShown()
+  const [stateBordersShown, setStateBordersShown] = useShown('stateBordersShown')
+  const [citiesShown, setCitiesShown] = useShown('citiesShown')
   /** The sidebar is folded down to a bar. Every newly opened place starts unfolded. */
   const [minimized, setMinimized] = useState(false)
   const closeSidebar = useCallback(() => setSelectedPlace(null), [])
@@ -89,12 +90,22 @@ export default function App() {
 
   return (
     <SavedPlacesContext.Provider value={saved}>
-      <Globe selectedPlace={selectedPlace} onSelectPlace={selectOnGlobe} pins={pins} focus={focus} stateBordersShown={stateBordersShown} />
+      <Globe
+        selectedPlace={selectedPlace}
+        onSelectPlace={selectOnGlobe}
+        pins={pins}
+        focus={focus}
+        stateBordersShown={stateBordersShown}
+        citiesShown={citiesShown}
+      />
       <div className="top-bar">
         <AccountMenu {...account} savedCount={saved.places.length} onShowSaved={() => setSavedOpen(true)} />
         <SearchBox onChoose={openFound} />
       </div>
-      <StateBordersToggle shown={stateBordersShown} onChange={setStateBordersShown} />
+      <LayerToggles
+        stateBorders={{ shown: stateBordersShown, onChange: setStateBordersShown }}
+        cities={{ shown: citiesShown, onChange: setCitiesShown }}
+      />
       {savedOpen && account.account && <SavedPlacesPanel onOpen={openSaved} onClose={closeSaved} />}
       <VersionBadge />
       <PlaceSidebar place={selectedPlace} minimized={minimized} onMinimize={setMinimized} onClose={closeSidebar} />

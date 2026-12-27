@@ -119,6 +119,8 @@ export interface PlaceLabels {
   highlight(place: Place | null): void
   /** Pins drawn over the globe (pins.ts): names are kept from appearing underneath them. */
   avoid(pins: { name: string; longitude: number; latitude: number }[]): void
+  /** Shows or hides city names. They show at first. */
+  setCitiesShown(shown: boolean): void
   destroy(): void
 }
 
@@ -149,6 +151,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
   const entryKey = (place: Place) => `${place.kind}:${place.id}`
   let pins: { position: Cartesian3; width: number }[] = []
   let selected: Entry | undefined
+  let citiesShown = true
   let shown = new Set<Entry>()
   let placed: Box[] = []
   const measure = document.createElement('canvas').getContext('2d')!
@@ -225,6 +228,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
     for (const entry of entries) {
       const { place } = entry
       if (place.kind === 'country' && height > COUNTRY_LABELS_MAX_HEIGHT) continue
+      if (place.kind === 'city' && !citiesShown) continue
       if (height > maxHeight(place)) continue
       if (!occluder.isPointVisible(entry.position)) continue
       const screen = SceneTransforms.worldToWindowCoordinates(scene, entry.position, scratchWindow)
@@ -296,13 +300,13 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
         console.error('Could not load city names', error)
         citiesLoaded = undefined
       }))
-  const loadStatesWhenClose = () => {
+  const loadWhenClose = () => {
     const height = viewer.camera.positionCartographic.height
     if (height <= STATES_PRELOAD_HEIGHT) void requestStates()
-    if (height <= CITY_LABELS_MAX_HEIGHT * 1.5) void requestCities()
+    if (citiesShown && height <= CITY_LABELS_MAX_HEIGHT * 1.5) void requestCities()
   }
-  const removeCameraListener = viewer.camera.changed.addEventListener(loadStatesWhenClose)
-  loadStatesWhenClose()
+  const removeCameraListener = viewer.camera.changed.addEventListener(loadWhenClose)
+  loadWhenClose()
 
   // Outlines for click-anywhere selection: fetched in the background once the globe is up.
   const preloadTimer = setTimeout(() => preloadRegions().catch(() => {}), 2000)
@@ -381,6 +385,12 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
         position: Cartesian3.fromDegrees(pin.longitude, pin.latitude),
         width: Math.ceil(measure.measureText(pin.name).width) + 12,
       }))
+      updateVisibility(true)
+    },
+    setCitiesShown(next) {
+      if (viewer.isDestroyed() || next === citiesShown) return
+      citiesShown = next
+      loadWhenClose()
       updateVisibility(true)
     },
     destroy() {

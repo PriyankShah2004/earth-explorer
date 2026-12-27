@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
   such as the French Way, the Portuguese Way or the Camino del Norte. Paths are from OpenStreetMap.
 - On computers too, you can now minimize a place's details: click the arrow at the top of the panel to
   shrink it to a small bar while the place stays highlighted, and click the bar to bring it back.
+- A "Cities" button next to "State borders" hides or shows city names, and remembers your choice.
 
 ### Changed
 - A place's details have a new look: a floating pane of frosted glass that picks up the colors of the globe
