@@ -53,7 +53,7 @@ export function preloadRegions(): Promise<Regions> {
 export interface RegionArea {
   /** Each polygon is an outer ring then any holes; rings are flat [lon, lat, …] lists in degrees. */
   polygons: number[][][]
-  /** The place's outer edge, without the state borders inside a country. */
+  /** The place's outer edge, without the state borders inside a country; for a river or trail, its course. */
   outline: number[][]
 }
 

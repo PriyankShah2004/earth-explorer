@@ -7,7 +7,7 @@ import { searchResponse } from '../worker/search.ts'
 const realFetch = globalThis.fetch
 afterEach(() => (globalThis.fetch = realFetch))
 
-const known = { country: new Set(['Q38']), state: new Set(['Q816']), areaCenters: { Q5456: [-72, -20] } }
+const known = { country: new Set(['Q38']), state: new Set(['Q816']), areaCenters: { Q5456: [-72, -20] }, trails: [] }
 
 /** Fakes Wikidata: `matches` in its order, `located` = { id: [lat, lon, articles] }. Records the requests. */
 function fakeWikidata(matches, located) {
@@ -140,4 +140,29 @@ test('the Worker rejects empty and overlong searches, and reports Wikidata failu
   assert.match(ok.headers.get('Cache-Control'), /max-age=86400/)
   assert.equal(ok.status, 200)
   assert.equal((await ok.json()).results[0].kind, 'country')
+})
+
+const camino = {
+  id: 'Q41150', name: 'Camino de Santiago', description: 'pilgrim routes', names: ['Del Camino', 'Chemin de Saint-Jacques'],
+  longitude: -8.54, latitude: 42.88, articles: 78,
+}
+const portuguese = { ...camino, id: 'Q1029533', name: 'Portuguese Way', names: ['Camino Portugués'], articles: 15 }
+const withTrails = { ...known, trails: [portuguese, camino] }
+
+test('finds a trail by our own names for it, ahead of an equal match in Wikidata', async () => {
+  fakeWikidata([{ id: 'Q128437070', label: 'Camino de Santiago', match: { type: 'label' } }], { Q128437070: [42.5, -4, 1] })
+  const results = await searchPlaces('camino de santiago', withTrails)
+  assert.deepEqual(results.map(({ id }) => id), ['Q41150', 'Q128437070'])
+  assert.deepEqual(results[0], {
+    id: 'Q41150', name: 'Camino de Santiago', description: 'pilgrim routes', kind: 'place', longitude: -8.54, latitude: 42.88,
+  })
+})
+
+test('finds a trail Wikidata has no match for, without accents, and lists it once', async () => {
+  fakeWikidata([], {})
+  assert.deepEqual((await searchPlaces('Del camino', withTrails)).map(({ id }) => id), ['Q41150'])
+  assert.deepEqual((await searchPlaces('camino portugues', withTrails)).map(({ id }) => id), ['Q1029533'])
+  assert.deepEqual(await searchPlaces('cam', withTrails), [])
+  fakeWikidata([{ id: 'Q41150', label: 'Way of Saint James', match: { type: 'alias' } }], { Q41150: [42.88, -8.54, 78] })
+  assert.deepEqual((await searchPlaces('camino', withTrails)).map(({ id }) => id), ['Q41150', 'Q1029533'])
 })

@@ -57,7 +57,8 @@ Other commands:
 - `npm test`: run the tests
 - `npm run lint`: lint the code
 - `npx wrangler dev`: run the built site with its Worker (run `npm run build` first)
-- `npm run build:borders`, `build:places`, `build:attractions`: regenerate the files in `public/data/`
+- `npm run build:borders`, `build:places`, `build:areas`, `build:rivers`, `build:trails`,
+  `build:attractions`: regenerate the files in `public/data/`
 
 Google sign-in is optional: its button stays hidden until the two `VITE_FIREBASE_*` values in
 `.env.example` are set. To use your own Firebase project, also change `FIREBASE_PROJECT_ID` in
@@ -66,5 +67,7 @@ Google sign-in is optional: its button stays hidden until the two `VITE_FIREBASE
 ## Credits
 Imagery and terrain © Cesium ion and its data providers (shown in the app's attribution).
 Border data from [Natural Earth](https://www.naturalearthdata.com/), public domain.
+Camino de Santiago routes © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright);
+`public/data/trail-lines.json` is available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 Place text from Wikipedia ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), facts from
 Wikidata (CC0), and photos from Wikimedia Commons (credited in the sidebar).

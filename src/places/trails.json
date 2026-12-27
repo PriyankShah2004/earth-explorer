@@ -1,0 +1,166 @@
+[
+  {
+    "id": "Q41150",
+    "name": "Camino de Santiago",
+    "description": "network of pilgrim routes across Europe to Santiago de Compostela, Spain",
+    "names": [
+      "Way of Saint James",
+      "Way of St James",
+      "Way of St. James",
+      "St James Way",
+      "Camino",
+      "El Camino",
+      "Del Camino",
+      "The Camino",
+      "El Camino de Santiago",
+      "Chemin de Saint-Jacques",
+      "Jakobsweg"
+    ],
+    "longitude": -8.5447,
+    "latitude": 42.8811,
+    "articles": 78
+  },
+  {
+    "id": "Q1029584",
+    "name": "French Way",
+    "description": "the best-known Camino de Santiago route, across northern Spain",
+    "names": [
+      "Camino Francés"
+    ],
+    "longitude": -8.5447,
+    "latitude": 42.8811,
+    "articles": 19
+  },
+  {
+    "id": "Q1029533",
+    "name": "Portuguese Way",
+    "description": "Camino de Santiago routes through Portugal",
+    "names": [
+      "Camino Portugués",
+      "Caminho Português",
+      "Camino Portuguese"
+    ],
+    "longitude": -8.5453,
+    "latitude": 42.8801,
+    "articles": 15
+  },
+  {
+    "id": "Q829469",
+    "name": "Northern Way",
+    "description": "Camino de Santiago route along Spain's north coast",
+    "names": [
+      "Camino del Norte"
+    ],
+    "longitude": -8.2941,
+    "latitude": 42.9233,
+    "articles": 13
+  },
+  {
+    "id": "Q929491",
+    "name": "Camino Primitivo",
+    "description": "Camino de Santiago route from Oviedo, the oldest one",
+    "names": [
+      "Primitive Way",
+      "Original Way"
+    ],
+    "longitude": -8.0168,
+    "latitude": 42.9165,
+    "articles": 10
+  },
+  {
+    "id": "Q5795426",
+    "name": "English Way",
+    "description": "Camino de Santiago routes from Ferrol and A Coruña",
+    "names": [
+      "Camino Inglés"
+    ],
+    "longitude": -8.5447,
+    "latitude": 42.8811,
+    "articles": 10
+  },
+  {
+    "id": "Q1754499",
+    "name": "Vía de la Plata",
+    "description": "Camino de Santiago route from Seville north through western Spain",
+    "names": [
+      "Silver Way",
+      "Camino Vía de la Plata"
+    ],
+    "longitude": -6.0554,
+    "latitude": 42.452,
+    "articles": 24
+  },
+  {
+    "id": "Q2274548",
+    "name": "Aragonese Way",
+    "description": "Camino de Santiago route through Aragon, Spain",
+    "names": [
+      "Camino Aragonés"
+    ],
+    "longitude": -1.8156,
+    "latitude": 42.6719,
+    "articles": 8
+  },
+  {
+    "id": "Q31281727",
+    "name": "Camino Finisterre",
+    "description": "Camino de Santiago route from Santiago on to the Atlantic coast",
+    "names": [
+      "Camino de Finisterre",
+      "Camino Fisterra",
+      "Camino a Fisterra"
+    ],
+    "longitude": -8.5457,
+    "latitude": 42.8805,
+    "articles": 6
+  },
+  {
+    "id": "Q996686",
+    "name": "Via Podiensis",
+    "description": "Camino de Santiago route through France from Le Puy",
+    "names": [
+      "Le Puy Way",
+      "Le Puy Camino",
+      "Camino de Le Puy"
+    ],
+    "longitude": -1.3198,
+    "latitude": 43.0086,
+    "articles": 13
+  },
+  {
+    "id": "Q380251",
+    "name": "Via Turonensis",
+    "description": "Camino de Santiago route through France from Paris and Tours",
+    "names": [
+      "Voie de Tours",
+      "Tours Way"
+    ],
+    "longitude": -1.0619,
+    "latitude": 43.3446,
+    "articles": 11
+  },
+  {
+    "id": "Q3478746",
+    "name": "Via Lemovicensis",
+    "description": "Camino de Santiago route through France from Vézelay",
+    "names": [
+      "Voie de Vézelay",
+      "Vézelay Way"
+    ],
+    "longitude": -1.0361,
+    "latitude": 43.3046,
+    "articles": 3
+  },
+  {
+    "id": "Q1483227",
+    "name": "Via Tolosana",
+    "description": "Camino de Santiago route through France from Arles",
+    "names": [
+      "Voie d'Arles",
+      "Arles Way"
+    ],
+    "longitude": -0.6209,
+    "latitude": 43.1058,
+    "articles": 7
+  }
+]

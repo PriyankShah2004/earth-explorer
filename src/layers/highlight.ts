@@ -16,6 +16,7 @@ import {
 import { areaOf } from '../places/areas'
 import type { Place } from '../places/places'
 import { boundsOf, type RegionArea } from '../places/regions'
+import { simplifyLine } from './simplify'
 
 /** The yellow of the selected place's name. */
 const YELLOW = Color.fromCssColorString('#ffd75e')
@@ -43,19 +44,37 @@ const GLOW = { width: 9, color: YELLOW.withAlpha(0.25) }
 const FAR_HEIGHT = 4_000_000
 const FAR_EDGE = { width: 1.5, color: YELLOW.withAlpha(0.9) }
 
+/**
+ * How a river or trail is drawn, by camera height (meters). From far away its bends are so close
+ * together that they would clump into a wide smear, so the line gets simpler (`detail`, in degrees:
+ * two or three screen pixels) and thinner.
+ */
+const COURSE_LEVELS = [
+  { from: 0, to: 250_000, detail: 0, width: 3.5, glow: 12 },
+  { from: 250_000, to: 1_500_000, detail: 0.01, width: 3, glow: 9 },
+  { from: 1_500_000, to: 4_000_000, detail: 0.05, width: 2.5, glow: 7 },
+  { from: 4_000_000, to: Infinity, detail: 0.12, width: 2, glow: 6 },
+]
+
+/** A drawn part, with the camera heights (meters) it shows at. */
+interface Part {
+  primitive: Primitive
+  from: number
+  to: number
+}
+
 export interface Highlight {
   /** Highlights a place that has an outline, or clears the highlight with `null`. */
   show(place: Place | null): void
   destroy(): void
 }
 
-/** Lights up the land of the open place: a faint tint inside a glowing edge. */
+/** Lights up the open place: its land with a faint tint inside a glowing edge, or its course if it's a river or trail. */
 export function addHighlight(viewer: Viewer): Highlight {
   const { scene } = viewer
   const layer = scene.primitives.add(new PrimitiveCollection()) as PrimitiveCollection
   let current: Place | null = null
-  /** The drawn parts, each with the camera heights it shows at. */
-  let parts: { primitive: Primitive; from: number; to: number }[] = []
+  let parts: Part[] = []
 
   const update = () => {
     const { height } = viewer.camera.positionCartographic
@@ -72,12 +91,7 @@ export function addHighlight(viewer: Viewer): Highlight {
     const area = await areaOf(place)
     const outdated = () => current !== place || viewer.isDestroyed()
     if (!area || outdated()) return
-    parts = [
-      { primitive: fill(area), from: fillMinHeight(area), to: Infinity },
-      { primitive: edgeLine(area, GLOW), from: 0, to: FAR_HEIGHT },
-      { primitive: edgeLine(area, EDGE), from: 0, to: FAR_HEIGHT },
-      { primitive: edgeLine(area, FAR_EDGE), from: FAR_HEIGHT, to: Infinity },
-    ]
+    parts = area.polygons.length ? landParts(area) : courseParts(area)
     const primitives = parts.map(({ primitive }) => primitive)
     for (const primitive of primitives) layer.add(primitive)
     update()
@@ -102,6 +116,33 @@ export function addHighlight(viewer: Viewer): Highlight {
       current = null
     },
   }
+}
+
+function landParts(area: RegionArea): Part[] {
+  return [
+    { primitive: fill(area), from: fillMinHeight(area), to: Infinity },
+    { primitive: edgeLine(area.outline, GLOW), from: 0, to: FAR_HEIGHT },
+    { primitive: edgeLine(area.outline, EDGE), from: 0, to: FAR_HEIGHT },
+    { primitive: edgeLine(area.outline, FAR_EDGE), from: FAR_HEIGHT, to: Infinity },
+  ]
+}
+
+/** The simpler line, as a list that is empty if nothing is left to see. */
+function simplified(line: number[], detail: number): number[][] {
+  const simpler = simplifyLine(line, detail)
+  return simpler ? [simpler] : []
+}
+
+function courseParts({ outline }: RegionArea): Part[] {
+  return COURSE_LEVELS.flatMap(({ from, to, detail, width, glow }) => {
+    const lines = detail ? outline.flatMap((line) => simplified(line, detail)) : outline
+    // A river too short to see from this high.
+    if (!lines.length) return []
+    return [
+      { primitive: edgeLine(lines, { width: glow, color: GLOW.color }), from, to },
+      { primitive: edgeLine(lines, { width, color: YELLOW }), from, to },
+    ]
+  })
 }
 
 function fill({ polygons }: RegionArea): Primitive {
@@ -131,9 +172,9 @@ function reachesPole(ring: number[]): boolean {
   return ring.some((value, i) => i % 2 === 1 && value < -89.9)
 }
 
-function edgeLine({ outline }: RegionArea, { width, color }: { width: number; color: Color }): Primitive {
+function edgeLine(lines: number[][], { width, color }: { width: number; color: Color }): Primitive {
   return new Primitive({
-    geometryInstances: outline.map(
+    geometryInstances: lines.map(
       (line) =>
         new GeometryInstance({
           geometry: new PolylineGeometry({

@@ -39,6 +39,10 @@ export interface Borders {
 export function addBorders(viewer: Viewer): Borders {
   const { scene } = viewer
   viewer.creditDisplay.addStaticCredit(new Credit('Borders and place names: Natural Earth'))
+  // Required by OpenStreetMap's license (ODbL), with the link.
+  viewer.creditDisplay.addStaticCredit(
+    new Credit('Trails: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'),
+  )
 
   /** Whether state borders are switched on at all. */
   let statesOn = true

@@ -27,6 +27,7 @@ import { deleteUserData, listSaved, savePlace, unsavePlace } from './saved'
 import { searchResponse } from './search'
 import areaCenters from './area-centers.json'
 import placeIds from './place-ids.json'
+import trails from '../src/places/trails.json'
 import { DETAILS_FORMAT, fetchPlaceDetails, type AttractionsFile, type PlaceKind } from '../src/places/details-source'
 
 interface Env {
@@ -57,7 +58,7 @@ export default {
     if (url.pathname === '/api/saved' || url.pathname.startsWith('/api/saved/')) return saved(request, env, url.pathname)
     if (url.pathname === '/api/search') {
       if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
-      return searchResponse(url, { ...knownIds, areaCenters: AREA_CENTERS }, WIKIMEDIA_HEADERS)
+      return searchResponse(url, { ...knownIds, areaCenters: AREA_CENTERS, trails }, WIKIMEDIA_HEADERS)
     }
     const place = url.pathname.match(/^\/api\/place\/(Q[1-9]\d{0,11})$/)
     if (!place) return json({ error: 'Not found' }, 404)

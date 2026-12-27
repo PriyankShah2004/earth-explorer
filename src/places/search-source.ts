@@ -41,6 +41,20 @@ export interface KnownPlaces {
   state: Set<string>
   /** Centers [longitude, latitude] of natural areas: Wikidata has no location for many, such as the Andes. */
   areaCenters: Record<string, [number, number] | undefined>
+  /** Famous trails (trails.json), found by our own names for them: Wikidata misses "del camino". */
+  trails: Trail[]
+}
+
+export interface Trail {
+  id: string
+  name: string
+  description: string
+  /** Other names people might search for. */
+  names: string[]
+  longitude: number
+  latitude: number
+  /** How many Wikipedias write about it. */
+  articles: number
 }
 
 interface Candidate {
@@ -82,8 +96,10 @@ export async function searchPlaces(
     ...ANYONE,
   }).toString()
   const found = await wikidata<{ search?: Candidate[] }>(search, headers)
-  const candidates = (found.search ?? []).filter((item) => /^Q\d+$/.test(item.id))
-  if (!candidates.length) return []
+  const trails = matchingTrails(query, known.trails)
+  const ours = new Set(trails.map((trail) => trail.id))
+  const candidates = (found.search ?? []).filter((item) => /^Q\d+$/.test(item.id) && !ours.has(item.id))
+  if (!candidates.length) return best(trails)
 
   const where = new URL(API)
   where.search = new URLSearchParams({
@@ -110,7 +126,7 @@ export async function searchPlaces(
   }
 
   const wanted = normalize(query)
-  const ranked: (SearchResult & { tier: number; articles: number })[] = []
+  const ranked: Ranked[] = trails
   for (const { id, label, description, match } of candidates) {
     const at = located.get(id)
     if (!at || !label) continue
@@ -120,9 +136,34 @@ export async function searchPlaces(
     const kind: SearchKind = known.country.has(id) ? 'country' : known.state.has(id) ? 'state' : 'place'
     ranked.push({ id, name: label, description, kind, longitude: at.lon, latitude: at.lat, tier, articles: at.articles })
   }
+  return best(ranked)
+}
+
+/** A result with what decides its place in the list. */
+type Ranked = SearchResult & { tier: number; articles: number }
+
+function best(ranked: Ranked[]): SearchResult[] {
   // Array sort is stable: ties keep Wikidata's order.
   ranked.sort((a, b) => a.tier - b.tier || b.articles - a.articles)
   return ranked.slice(0, SHOWN).map(({ tier: _tier, articles: _articles, ...result }) => result)
+}
+
+/** Shorter searches match too many other things: "via" is not a search for the Via Podiensis. */
+const MIN_TRAIL_QUERY = 4
+
+/** The trails with a name that starts with the search, with or without accents. */
+function matchingTrails(query: string, trails: Trail[]): Ranked[] {
+  const wanted = withoutAccents(normalize(query))
+  if (wanted.length < MIN_TRAIL_QUERY) return []
+  return trails.flatMap(({ names, ...trail }) => {
+    const matches = [trail.name, ...names].map((name) => withoutAccents(normalize(name))).filter((name) => name.startsWith(wanted))
+    if (!matches.length) return []
+    return { ...trail, kind: 'place' as const, tier: matches.includes(wanted) ? 0 : 1 }
+  })
+}
+
+function withoutAccents(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '')
 }
 
 function normalize(text: string): string {

@@ -140,6 +140,16 @@ browser, not through the Worker's cache: any place in Wikidata can be opened, an
 would use up the free plan's daily writes. Clicking the globe still opens countries and states only,
 since the Alps cross several of them.
 
+**Rivers and trails are lines.** They open like natural regions, but light up as a glowing line, drawn
+simpler and thinner the higher the camera is, or their bends would clump into a smear.
+`scripts/build-rivers.mjs` makes `river-lines.json` from Natural Earth, whose rivers have no Wikidata
+IDs: each is matched to the river in Wikidata with the same name whose source or mouth is on the line.
+`scripts/build-trails.mjs` makes `trail-lines.json`, the Camino de Santiago's routes, from
+OpenStreetMap: `TRAILS` in that script lists them, and another famous trail needs only a line there.
+It also writes `src/places/trails.json`, the names people search for ("del camino"), since Wikidata
+misses many and has no location for some. OpenStreetMap's license (ODbL) asks for the credit on the
+globe and for `trail-lines.json` to stay under the same license.
+
 **Wikidata IDs tie everything together.** Each place keeps its Wikidata ID. The same ID finds its
 facts, article, photos and attractions, and will identify saved places. 257 of the 4,589 states and
 provinces have no ID and show only basic facts.
@@ -228,7 +238,8 @@ Cesium and Google sign-in both need exceptions, so it needs careful testing firs
 - Places opened from search or saved places are centered beside the sidebar, but a place clicked
   on the globe can still end up partly behind it.
 - Search finds places Wikidata knows with a location: landmarks, cities, parks, natural features.
-  Small local businesses and trails are often missing. A searched country is always viewed from
+  Small local businesses and trails are often missing.
+  Only the larger rivers, and the Camino's routes, have a path to light up; others just get a pin. A searched country is always viewed from
   6,000 km, which is far for very small ones such as Vatican City.
 - City names aren't clickable yet. Natural Earth lists more towns in North America and Europe
   than in Africa or Central Asia, and none smaller than a town.

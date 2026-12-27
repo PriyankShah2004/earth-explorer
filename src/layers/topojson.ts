@@ -101,6 +101,33 @@ function chainArcs(ids: number[], arcs: Point[][]): Point[][] {
   return lines
 }
 
+/** A river or trail: its properties and its lines, as flat [lon, lat, lon, lat, …] lists. */
+export interface LineShape {
+  properties: Record<string, string>
+  lines(): number[][]
+}
+
+/** Reads a TopoJSON file of lines, like public/data/river-lines.json. */
+export async function loadLines(url: string): Promise<LineShape[]> {
+  const topology = await fetchJson<Topology>(url)
+  const [scaleX, scaleY] = topology.transform.scale
+  const [translateX, translateY] = topology.transform.translate
+  const arcs = topology.arcs.map(absolutePoints)
+  return Object.values(topology.objects).flatMap(({ geometries }) =>
+    geometries.flatMap((geometry) => {
+      if (geometry.type === null) return []
+      const ids = new Set([geometry.arcs].flat(2).map((id) => (id < 0 ? ~id : id)))
+      return {
+        properties: geometry.properties as Record<string, string>,
+        lines: () =>
+          chainArcs([...ids], arcs).map((points) =>
+            points.flatMap(([x, y]) => [x * scaleX + translateX, y * scaleY + translateY]),
+          ),
+      }
+    }),
+  )
+}
+
 /** A polygon feature: its properties and polygons, each an outer ring then any holes. */
 export interface Shape {
   properties: Record<string, string>

@@ -15,6 +15,8 @@
     "build:borders": "node scripts/build-borders.mjs",
     "build:places": "node scripts/build-places.mjs",
     "build:areas": "node scripts/build-areas.mjs",
+    "build:rivers": "node scripts/build-rivers.mjs",
+    "build:trails": "node scripts/build-trails.mjs",
     "build:attractions": "node scripts/build-attractions.mjs"
   },
   "dependencies": {

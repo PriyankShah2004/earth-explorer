@@ -5,6 +5,7 @@
 import { areaCenters } from './areas'
 import { loadCountries, loadStates } from './places'
 import { searchPlaces, type KnownPlaces, type SearchResult } from './search-source'
+import trails from './trails.json'
 
 export type { SearchKind, SearchResult } from './search-source'
 
@@ -41,6 +42,7 @@ let known: Promise<KnownPlaces> | undefined
 async function inBrowser(query: string): Promise<SearchResult[]> {
   known ??= Promise.all([loadCountries(), loadStates(), areaCenters()]).then(([countries, states, areaCenters]) => ({
     areaCenters,
+    trails,
     country: new Set(countries.flatMap((place) => place.wikidataId ?? [])),
     state: new Set(states.flatMap((place) => place.wikidataId ?? [])),
   }))

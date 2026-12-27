@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Added
+- About 900 rivers light up along their course when you open them, like the Yamuna, Ganges or Nile, and
+  the view fits the river.
+- The Camino de Santiago: search for "Camino" to light up its routes across Europe, or open one route,
+  such as the French Way, the Portuguese Way or the Camino del Norte. Paths are from OpenStreetMap.
+
 ## [0.4.0] - 2026-12-25
 
 More room for the globe on phones, and rivers in search.
