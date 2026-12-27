@@ -935,7 +935,7 @@ body:has(.sidebar.is-open:not(.is-minimized)) .version-badge {
   font-size: 0.9rem;
 }
 
-/* State borders and cities on/off, under the account button: clear of the sidebar, and under the account menu. */
+/* States and cities on/off, under the account button: clear of the sidebar, and under the account menu. */
 .layer-toggles {
   position: fixed;
   top: 4.25rem;

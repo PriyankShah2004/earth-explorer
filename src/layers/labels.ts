@@ -119,8 +119,11 @@ export interface PlaceLabels {
   highlight(place: Place | null): void
   /** Pins drawn over the globe (pins.ts): names are kept from appearing underneath them. */
   avoid(pins: { name: string; longitude: number; latitude: number }[]): void
-  /** Shows or hides city names. They show at first. */
-  setCitiesShown(shown: boolean): void
+  /**
+   * Shows or hides state or city names. Both show at first. While states are hidden, a click opens the
+   * country, and only the selected state keeps its name.
+   */
+  setShown(kind: 'state' | 'city', shown: boolean): void
   destroy(): void
 }
 
@@ -150,8 +153,9 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
   const entriesById = new Map<string, Entry>()
   const entryKey = (place: Place) => `${place.kind}:${place.id}`
   let pins: { position: Cartesian3; width: number }[] = []
+  let selectedPlace: Place | null = null
   let selected: Entry | undefined
-  let citiesShown = true
+  const hiddenKinds = new Set<Labeled['kind']>()
   let shown = new Set<Entry>()
   let placed: Box[] = []
   const measure = document.createElement('canvas').getContext('2d')!
@@ -228,7 +232,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
     for (const entry of entries) {
       const { place } = entry
       if (place.kind === 'country' && height > COUNTRY_LABELS_MAX_HEIGHT) continue
-      if (place.kind === 'city' && !citiesShown) continue
+      if (hiddenKinds.has(place.kind) && selected !== entry) continue
       if (height > maxHeight(place)) continue
       if (!occluder.isPointVisible(entry.position)) continue
       const screen = SceneTransforms.worldToWindowCoordinates(scene, entry.position, scratchWindow)
@@ -266,6 +270,13 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
     shown = nowShown
   }
 
+  const select = (place: Place | null) => {
+    selected?.element?.classList.remove('is-selected')
+    selectedPlace = place
+    selected = (place && entriesById.get(entryKey(place))) || undefined
+    selected?.element?.classList.add('is-selected')
+  }
+
   const addPlaces = (places: Labeled[]) => {
     if (viewer.isDestroyed()) return
     for (const place of places) {
@@ -273,6 +284,8 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
       entries.push(entry)
       if (place.kind !== 'city') entriesById.set(entryKey(place), entry)
     }
+    // A place opened from search can be selected before its name has loaded.
+    if (selectedPlace && !selected) select(selectedPlace)
     updateVisibility(true)
   }
 
@@ -303,7 +316,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
   const loadWhenClose = () => {
     const height = viewer.camera.positionCartographic.height
     if (height <= STATES_PRELOAD_HEIGHT) void requestStates()
-    if (citiesShown && height <= CITY_LABELS_MAX_HEIGHT * 1.5) void requestCities()
+    if (!hiddenKinds.has('city') && height <= CITY_LABELS_MAX_HEIGHT * 1.5) void requestCities()
   }
   const removeCameraListener = viewer.camera.changed.addEventListener(loadWhenClose)
   loadWhenClose()
@@ -333,7 +346,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
     const { longitude, latitude } = Ellipsoid.WGS84.cartesianToCartographic(point)
     const region = await regionAt(CesiumMath.toDegrees(longitude), CesiumMath.toDegrees(latitude))
     if (!region) return undefined
-    if (region.stateId && viewer.camera.positionCartographic.height < STATES_MAX_HEIGHT) {
+    if (region.stateId && !hiddenKinds.has('state') && viewer.camera.positionCartographic.height < STATES_MAX_HEIGHT) {
       await requestStates()
       const state = entriesById.get(`state:${region.stateId}`)
       if (state) return clickable(state)
@@ -372,9 +385,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
   return {
     highlight(place) {
       if (viewer.isDestroyed()) return
-      selected?.element?.classList.remove('is-selected')
-      selected = (place && entriesById.get(entryKey(place))) || undefined
-      selected?.element?.classList.add('is-selected')
+      select(place)
       updateVisibility(true)
     },
     avoid(newPins) {
@@ -387,9 +398,10 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
       }))
       updateVisibility(true)
     },
-    setCitiesShown(next) {
-      if (viewer.isDestroyed() || next === citiesShown) return
-      citiesShown = next
+    setShown(kind, shown) {
+      if (viewer.isDestroyed() || shown !== hiddenKinds.has(kind)) return
+      if (shown) hiddenKinds.delete(kind)
+      else hiddenKinds.add(kind)
       loadWhenClose()
       updateVisibility(true)
     },

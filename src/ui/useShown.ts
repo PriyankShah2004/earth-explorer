@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react'
 
-/** Whether a part of the map is shown, remembered in this browser between visits. Shown at first. */
+/**
+ * Whether a part of the map is shown, remembered in this browser between visits. Shown at first.
+ * `stateBordersShown` also covers state names: it keeps its first name so visitors' choices aren't lost.
+ */
 export function useShown(storageKey: 'stateBordersShown' | 'citiesShown'): [boolean, (shown: boolean) => void] {
   const [shown, setShown] = useState(() => readStored(storageKey))
   const update = useCallback(

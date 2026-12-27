@@ -32,7 +32,7 @@ export default function App() {
   const [focus, setFocus] = useState<Focus | null>(null)
   const [savedOpen, setSavedOpen] = useState(false)
   const [found, setFound] = useState<SearchResult | null>(null)
-  const [stateBordersShown, setStateBordersShown] = useShown('stateBordersShown')
+  const [statesShown, setStatesShown] = useShown('stateBordersShown')
   const [citiesShown, setCitiesShown] = useShown('citiesShown')
   /** The sidebar is folded down to a bar. Every newly opened place starts unfolded. */
   const [minimized, setMinimized] = useState(false)
@@ -95,7 +95,7 @@ export default function App() {
         onSelectPlace={selectOnGlobe}
         pins={pins}
         focus={focus}
-        stateBordersShown={stateBordersShown}
+        statesShown={statesShown}
         citiesShown={citiesShown}
       />
       <div className="top-bar">
@@ -103,7 +103,7 @@ export default function App() {
         <SearchBox onChoose={openFound} />
       </div>
       <LayerToggles
-        stateBorders={{ shown: stateBordersShown, onChange: setStateBordersShown }}
+        states={{ shown: statesShown, onChange: setStatesShown }}
         cities={{ shown: citiesShown, onChange: setCitiesShown }}
       />
       {savedOpen && account.account && <SavedPlacesPanel onOpen={openSaved} onClose={closeSaved} />}

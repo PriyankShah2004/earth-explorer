@@ -73,8 +73,8 @@ interface GlobeProps {
   /** Saved places, drawn as pins. */
   pins: Pin[]
   focus: Focus | null
-  /** Whether state/province borders are drawn (country borders always are). */
-  stateBordersShown: boolean
+  /** Whether state/province borders and names are drawn (countries' always are). */
+  statesShown: boolean
   /** Whether city names are drawn. */
   citiesShown: boolean
 }
@@ -83,12 +83,12 @@ interface GlobeProps {
  * Thin React wrapper around the Cesium Viewer.
  * React owns the container element; everything inside it belongs to Cesium.
  */
-export function Globe({ selectedPlace, onSelectPlace, pins, focus, stateBordersShown, citiesShown }: GlobeProps) {
+export function Globe({ selectedPlace, onSelectPlace, pins, focus, statesShown, citiesShown }: GlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const labelsRef = useRef<PlaceLabels>(null)
   const highlightRef = useRef<Highlight>(null)
   const bordersRef = useRef<Borders>(null)
-  const latestStateBordersShown = useRef(stateBordersShown)
+  const latestStatesShown = useRef(statesShown)
   const latestCitiesShown = useRef(citiesShown)
   const viewerRef = useRef<Viewer>(null)
   const pinsRef = useRef<PinLayer>(null)
@@ -118,12 +118,13 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus, stateBordersS
       return
     }
     const borders = addBorders(viewer)
-    borders.setStatesShown(latestStateBordersShown.current)
+    borders.setStatesShown(latestStatesShown.current)
     bordersRef.current = borders
     const highlight = addHighlight(viewer)
     highlightRef.current = highlight
     const labels = addPlaceLabels(viewer, (place) => onSelectRef.current(place))
-    labels.setCitiesShown(latestCitiesShown.current)
+    labels.setShown('state', latestStatesShown.current)
+    labels.setShown('city', latestCitiesShown.current)
     labelsRef.current = labels
     const pinLayer = addPins(viewer)
     pinLayer.set(latestPins.current)
@@ -150,13 +151,14 @@ export function Globe({ selectedPlace, onSelectPlace, pins, focus, stateBordersS
   }, [selectedPlace])
 
   useEffect(() => {
-    latestStateBordersShown.current = stateBordersShown
-    bordersRef.current?.setStatesShown(stateBordersShown)
-  }, [stateBordersShown])
+    latestStatesShown.current = statesShown
+    bordersRef.current?.setStatesShown(statesShown)
+    labelsRef.current?.setShown('state', statesShown)
+  }, [statesShown])
 
   useEffect(() => {
     latestCitiesShown.current = citiesShown
-    labelsRef.current?.setCitiesShown(citiesShown)
+    labelsRef.current?.setShown('city', citiesShown)
   }, [citiesShown])
 
   useEffect(() => {
