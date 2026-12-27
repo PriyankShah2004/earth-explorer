@@ -21,11 +21,36 @@ async function readSource(name) {
     if (!response.ok) throw new Error(`Download failed (${response.status}): ${name}`)
     writeFileSync(path, Buffer.from(await response.arrayBuffer()))
   }
-  return JSON.parse(readFileSync(path, 'utf8')).features.map((feature) => feature.properties)
+  return JSON.parse(readFileSync(path, 'utf8')).features.map(({ properties, geometry }) => ({ ...properties, geometry }))
 }
 
 const round = (value) => Math.round(value * 10_000) / 10_000
 const clean = (value) => (value === null || value === undefined || value === '' ? undefined : value)
+
+/**
+ * How far north and south of its label point a shape reaches, in degrees: the room its name has to
+ * move out of a city's way (labels.ts). Nothing if the point is outside the shape.
+ */
+function roomAround({ type, coordinates }, x, y) {
+  let up = Infinity
+  let down = Infinity
+  let edgesAbove = 0
+  for (const ring of (type === 'Polygon' ? [coordinates] : coordinates).flat()) {
+    for (let i = 1; i < ring.length; i++) {
+      const [x1, y1] = ring[i - 1]
+      const [x2, y2] = ring[i]
+      if (x1 > x === x2 > x) continue
+      const edge = y1 + ((x - x1) / (x2 - x1)) * (y2 - y1)
+      if (edge > y) {
+        up = Math.min(up, edge - y)
+        edgesAbove++
+      } else down = Math.min(down, y - edge)
+    }
+  }
+  if (edgesAbove % 2 === 0) return {}
+  const short = (degrees) => Math.floor(degrees * 100) / 100 || undefined
+  return { u: short(up), d: short(down) }
+}
 
 function write(file, places) {
   const path = `${OUT_DIR}/${file}`
@@ -79,6 +104,7 @@ write(
       w: clean(s.wikidataid),
       x: round(s.longitude),
       y: round(s.latitude),
+      ...roomAround(s.geometry, s.longitude, s.latitude),
       m: s.min_label,
     })),
 )

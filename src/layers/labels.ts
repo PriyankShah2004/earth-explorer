@@ -12,6 +12,7 @@ import {
 import { loadCities, loadCountries, loadStates, type City, type Place, type CountryPlace, type StatePlace } from '../places/places'
 import { preloadRegions, regionAt } from '../places/regions'
 import { STATES_MAX_HEIGHT, STATES_PRELOAD_HEIGHT } from './borders'
+import { findRoom, type Rect } from './labelRoom'
 
 /** Lines longer than this many characters are shortened with an ellipsis. */
 const MAX_LABEL_LENGTH = 20
@@ -139,13 +140,9 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
     element?: HTMLDivElement
     size?: { width: number; height: number }
   }
-  interface Box {
+  interface Box extends Rect {
     /** Unset for a pin, which is only something to keep clear of. */
     entry?: Entry
-    x0: number
-    x1: number
-    y0: number
-    y1: number
   }
   const entries: Entry[] = []
   const entriesById = new Map<string, Entry>()
@@ -185,6 +182,21 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
   }
 
   /**
+   * How far a state's name may move to make room: to the state's edge, north and south of its spot
+   * at (x, y), in pixels. Without this, a city near a state's middle (Lucknow, in Uttar Pradesh)
+   * hides the state's name at nearly every zoom.
+   */
+  const roomFor = (place: Labeled, x: number, y: number): [number, number][] => {
+    if (place.kind !== 'state') return []
+    return [place.roomNorth ?? 0, -(place.roomSouth ?? 0)].flatMap((degrees) => {
+      if (!degrees) return []
+      const edge = Cartesian3.fromDegrees(place.longitude, place.latitude + degrees)
+      const screen = SceneTransforms.worldToWindowCoordinates(scene, edge, scratchWindow)
+      return screen ? [[screen.x - x, screen.y - y] as [number, number]] : []
+    })
+  }
+
+  /**
    * Decides which labels to show and where, each time the globe is drawn after a camera move:
    * - no country names until the camera is below COUNTRY_LABELS_MAX_HEIGHT,
    * - only places within their zoom range (smaller places need you to zoom in further),
@@ -193,6 +205,7 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
    * - and not overlapping a more important label: the selected place first, then countries, then
    *   major cities (all cities when close in), then states, then other cities; within each, larger
    *   places (lower Natural Earth level) first, then those nearer the middle of the screen.
+   * A state's name first tries to move out of the way, within the state.
    */
   let lastCameraPosition: Cartesian3 | undefined
   let lastSize = ''
@@ -236,8 +249,9 @@ export function addPlaceLabels(viewer: Viewer, onSelect: (place: Place | null) =
       const element = elementFor(entry)
       const { width, height: boxHeight } = entry.size!
       const x0 = entry.place.kind === 'city' ? x - CITY_DOT_X : x - width / 2
-      const box = { entry, x0, x1: x0 + width, y0: y - boxHeight / 2, y1: y + boxHeight / 2 }
-      if (placed.some((p) => box.x0 < p.x1 && p.x0 < box.x1 && box.y0 < p.y1 && p.y0 < box.y1)) continue
+      const spot = { entry, x0, x1: x0 + width, y0: y - boxHeight / 2, y1: y + boxHeight / 2 }
+      const box = findRoom(spot, placed, () => roomFor(entry.place, x, y))
+      if (!box) continue
       placed.push(box)
       nowShown.add(entry)
       // Whole pixels keep the text crisp.

@@ -33,6 +33,9 @@ export interface StatePlace extends LabeledPlace {
   /** E.g. "State", "Province", "Prefecture". */
   type?: string
   country: string
+  /** How far north and south of its label point the state reaches, in degrees. */
+  roomNorth?: number
+  roomSouth?: number
 }
 
 /** Any other place, opened from search or the saved places: the Alps, Yosemite, the Eiffel Tower. */
@@ -66,6 +69,8 @@ interface RawState {
   w?: string
   x: number
   y: number
+  u?: number
+  d?: number
   m: number
 }
 
@@ -114,6 +119,8 @@ function expandStates(raw: RawState[]): StatePlace[] {
     wikidataId: r.w,
     longitude: r.x,
     latitude: r.y,
+    roomNorth: r.u,
+    roomSouth: r.d,
     minLabel: r.m,
   }))
 }

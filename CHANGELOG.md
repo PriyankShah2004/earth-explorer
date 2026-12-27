@@ -18,6 +18,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - A place's details have a new look: a floating pane of frosted glass that picks up the colors of the globe
   behind it and of the place's own photo. The search box, buttons and menus match.
 
+### Fixed
+- State and province names no longer disappear because a big city sits in the same spot. The name now moves
+  over within the state, so Uttar Pradesh, for example, shows as soon as you zoom in to states.
+
 ## [0.4.0] - 2026-12-25
 
 More room for the globe on phones, and rivers in search.

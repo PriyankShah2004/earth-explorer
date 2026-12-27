@@ -106,6 +106,8 @@ working out positions and overlaps ourselves (`labels.ts`). When names would ove
 important one wins: countries, then about 250 major cities, then states, then other cities.
 Closer than 1,000 km, every city outranks state names, since you're looking at cities by then.
 Long country and state names go on two lines, so they fit between their neighbours.
+A state's name whose spot is taken, often by its own capital, slides north or south within the state to
+the nearest free one (`labelRoom.ts`; `build:places` works out how far each can go).
 Saved and searched pins claim their space first, so no name hides under one. State borders and
 names start at 4,500 km and city names at 3,000 km, so zooming in shows countries, states, cities.
 
