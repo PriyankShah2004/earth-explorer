@@ -14,6 +14,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - On computers too, you can now minimize a place's details: click the arrow at the top of the panel to
   shrink it to a small bar while the place stays highlighted, and click the bar to bring it back.
 
+### Changed
+- A place's details have a new look: a floating pane of frosted glass that picks up the colors of the globe
+  behind it and of the place's own photo.
+
 ## [0.4.0] - 2026-12-25
 
 More room for the globe on phones, and rivers in search.

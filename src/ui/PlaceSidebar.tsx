@@ -72,16 +72,18 @@ export function PlaceSidebar({ place, minimized, onMinimize, onClose }: PlaceSid
       aria-label="Place details"
       aria-hidden={!place}
     >
-      {place && wikidataId && <PlaceDetailsView place={place} wikidataId={wikidataId} header={header} />}
-      {place && !wikidataId && (
-        <>
-          {header}
-          <h2 className="sidebar-title">{place.name}</h2>
-          {place.kind === 'country' && place.formalName && <p className="sidebar-subtitle">{place.formalName}</p>}
+      {header}
+      <div className="sidebar-scroll">
+        {place && wikidataId && <PlaceDetailsView place={place} wikidataId={wikidataId} />}
+        {place && !wikidataId && (
+          <>
+            <h2 className="sidebar-title">{place.name}</h2>
+            {place.kind === 'country' && place.formalName && <p className="sidebar-subtitle">{place.formalName}</p>}
 
-          <dl className="sidebar-facts">{facts(place)}</dl>
-        </>
-      )}
+            <dl className="sidebar-facts">{facts(place)}</dl>
+          </>
+        )}
+      </div>
     </aside>
   )
 }

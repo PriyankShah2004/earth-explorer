@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { loadPlaceDetails, type Fact, type PlaceDetails } from '../places/details'
 import type { Place } from '../places/places'
 import { SaveButton } from './SaveButton'
@@ -18,9 +18,9 @@ type Loaded = { key: string; details?: PlaceDetails; error?: boolean }
 
 /**
  * The rich sidebar body: banner photo, flag, and tabs of facts and text from Wikidata and
- * Wikipedia. `header` is the existing kicker and close button, shown above the banner.
+ * Wikipedia.
  */
-export function PlaceDetailsView({ place, wikidataId, header }: { place: Place; wikidataId: string; header: ReactNode }) {
+export function PlaceDetailsView({ place, wikidataId }: { place: Place; wikidataId: string }) {
   const key = `${place.kind}:${wikidataId}`
   const [loaded, setLoaded] = useState<Loaded>({ key: '' })
   const [chosen, setChosen] = useState<{ key: string; tab: TabId }>({ key: '', tab: 'overview' })
@@ -47,7 +47,7 @@ export function PlaceDetailsView({ place, wikidataId, header }: { place: Place; 
 
   return (
     <>
-      {header}
+      {details?.banner && <img className="details-glow" src={details.banner.url} alt="" />}
       {/* Wikivoyage banners are 7:1 strips with the subject anywhere along them: shown whole. Ordinary photos are cropped. */}
       {details?.banner && (
         <img className={`details-banner${details.bannerIsPhoto ? ' is-photo' : ''}`} src={details.banner.url} alt="" />
