@@ -146,6 +146,8 @@ simpler and thinner the higher the camera is, or their bends would clump into a 
 IDs: each is matched to the river in Wikidata with the same name whose source or mouth is on the line.
 `scripts/build-trails.mjs` makes `trail-lines.json`, the Camino de Santiago's routes, from
 OpenStreetMap: `TRAILS` in that script lists them, and another famous trail needs only a line there.
+OpenStreetMap's own list of Camino routes skips Germany and its neighbors, so the script also finds
+routes there by their local names ("Jakobsweg"), leaving out detours and small isolated loops.
 It also writes `src/places/trails.json`, the names people search for ("del camino"), since Wikidata
 misses many and has no location for some. OpenStreetMap's license (ODbL) asks for the credit on the
 globe and for `trail-lines.json` to stay under the same license.

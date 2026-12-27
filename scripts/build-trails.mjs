@@ -19,6 +19,17 @@ const PORTUGUESE = [12786090, 7684546]
 const EXTRA = [241329, 2163937, 385098, 1102966, ...PORTUGUESE_COAST, ...PORTUGUESE]
 
 /**
+ * The network relation skips Germany and most of its neighbors, whose routes are only found by name.
+ * The box is south, west, north, east: the Alps to the Baltic.
+ */
+const LOCAL_NAMES = 'Jakobsweg|Jakobusweg|Jacobsweg|Jakobspilger|Jakobuspilger|Via ?Jacobi|Droga.*Jakuba|Jacobspad'
+const BY_NAME = `rel["route"~"^(hiking|foot)$"]["name"~"${LOCAL_NAMES}",i](45.5,2,55.5,24.5)`
+/** Detours and side paths, which would only clutter the map. */
+const DETOUR = /variante|\bvar\b|altern|abzweig|abstecher|umleitung|zuweg|rundweg/i
+/** Found by name, a path this short (km) that touches no other route is a village's own loop. */
+const MIN_STRETCH = 40
+
+/**
  * The routes that open on their own, by Wikidata ID; `names` are what people might search for besides
  * the name. The network itself lights up every route.
  */
@@ -40,12 +51,12 @@ const TRAILS = [
 
 mkdirSync('data/raw', { recursive: true })
 
-/** Some routes with everything in them, and the paths' coordinates. */
-async function download(file, ids) {
+/** Some routes (an Overpass query) with everything in them, and the paths' coordinates. */
+async function download(file, routes) {
   const path = `data/raw/${file}.json`
   if (!existsSync(path)) {
     console.log(`Downloading ${file} from OpenStreetMap…`)
-    const query = `[out:json][timeout:280];(relation(id:${ids.join()});>>;)->.all;rel.all;out body;way.all;out skel geom;`
+    const query = `[out:json][timeout:280];(${routes};>>;)->.all;rel.all;out body;way.all;out skel geom;`
     const response = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
       headers: HEADERS,
@@ -62,8 +73,12 @@ async function download(file, ids) {
 
 const relations = new Map()
 const ways = new Map()
-for (const [file, ids] of [['osm-camino-network', [NETWORK]], ['osm-camino-extra', EXTRA]]) {
-  for (const element of await download(file, ids)) (element.type === 'relation' ? relations : ways).set(element.id, element)
+for (const [file, routes] of [
+  ['osm-camino-network', `rel(id:${NETWORK})`],
+  ['osm-camino-extra', `rel(id:${EXTRA.join()})`],
+  ['osm-camino-by-name', BY_NAME],
+]) {
+  for (const element of await download(file, routes)) (element.type === 'relation' ? relations : ways).set(element.id, element)
 }
 
 /** Every path in a route, through its stages; a Set, since stages can repeat a path. */
@@ -79,8 +94,49 @@ function pathsOf(id, paths = new Set(), seen = new Set()) {
   return paths
 }
 
+const foundByName = [...relations.values()]
+  .filter(({ tags = {} }) => /^(hiking|foot)$/.test(tags.route) && new RegExp(LOCAL_NAMES, 'i').test(tags.name) && !DETOUR.test(tags.name))
+  .map(({ id }) => id)
+
+/** Leaves out the small stretches of `found` that touch nothing else, counting `others` as something else. */
+function withoutLoneStretches(found, others) {
+  // Paths that pass through the same square of about 2 km count as touching.
+  const parent = new Map()
+  const root = (key) => {
+    while (parent.get(key) !== key) key = parent.get(key)
+    return key
+  }
+  const squares = new Map()
+  for (const path of [...found, ...others]) {
+    parent.set(path, path)
+    for (const { lon, lat } of ways.get(path)?.geometry ?? []) {
+      const square = `${Math.round(lon / 0.03)},${Math.round(lat / 0.02)}`
+      if (squares.has(square)) parent.set(root(path), root(squares.get(square)))
+      else squares.set(square, path)
+    }
+  }
+  const lengths = new Map()
+  for (const path of parent.keys()) lengths.set(root(path), (lengths.get(root(path)) ?? 0) + kilometers(ways.get(path)?.geometry ?? []))
+  return [...found].filter((path) => lengths.get(root(path)) >= MIN_STRETCH)
+}
+
+function kilometers(points) {
+  let total = 0
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]]
+    total += Math.hypot((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 111.32
+  }
+  return total
+}
+
 const features = TRAILS.map(({ id, relations }) => {
   const paths = new Set(relations.flatMap((relation) => [...pathsOf(relation)]))
+  if (relations.includes(NETWORK)) {
+    const found = new Set(foundByName.flatMap((relation) => [...pathsOf(relation)]))
+    const kept = withoutLoneStretches(found, paths)
+    console.log(`${foundByName.length} routes found by name; left out ${found.size - kept.length} of ${found.size} paths`)
+    for (const path of kept) paths.add(path)
+  }
   const coordinates = [...paths]
     .map((path) => ways.get(path)?.geometry?.map(({ lon, lat }) => [lon, lat]))
     .filter((line) => line?.length > 1)
